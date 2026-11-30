@@ -99,7 +99,16 @@ pub fn run(llm: &Llm, field: &Field, ctx: &OnScreenContext, me: &Resolved, recal
     let plan = plan.first().and_then(|l| crate::ask::draft(l.trim().trim_matches('`').trim_start_matches("plan:")).ok());
     let plan = plan.and_then(|d| crate::ask::ahead(d, &now_text).ok()).map(|d| crate::ask::ReminderDraft { early: 10, ..d });
     let mut outcome = match local {
-        Some(case @ (FieldCase::Empty | FieldCase::AtCaret)) => Outcome { case, text: reply, remember: None, asked: false, plan: None },
+        Some(FieldCase::Empty) => Outcome { case: FieldCase::Empty, text: reply, remember: None, asked: false, plan: None },
+        // at the caret, unless the text asks to change itself ("make above shorter"): then the whole field is replaced
+        Some(FieldCase::AtCaret) => match parse_draft_or_instruction(&reply) {
+            o if o.case == FieldCase::Instruction => o,
+            _ => {
+                let (tag, rest) = reply.split_once('\n').unwrap_or((&reply, ""));
+                let text = if tag.trim().trim_matches('`').eq_ignore_ascii_case("insert") { rest.trim() } else { reply.as_str() };
+                Outcome { case: FieldCase::AtCaret, text: text.to_string(), remember: None, asked: false, plan: None }
+            }
+        },
         // a selection is a draft or an instruction too, but its result only ever replaces the selection
         Some(FieldCase::Selection) => Outcome { case: FieldCase::Selection, ..parse_draft_or_instruction(&reply) },
         _ => parse_draft_or_instruction(&reply),
@@ -198,7 +207,11 @@ fn user_prompt(field: &Field, ctx: &OnScreenContext, case: Option<FieldCase>, me
         Some(FieldCase::AtCaret) => "The user left the cursor on an empty line inside their own text, at the \
              [ WRITE HERE ] marker. Their text stays exactly as it is. If it asks you something or asks for something \
              to be written (a question, a heading like \"Answer:\", a request), carry that out; otherwise continue the \
-             text naturally. Return only the new text that goes at the marker, never the user's text around it."
+             text naturally. Put `insert` alone on the first line, then only the new text that goes at the marker, \
+             never the user's text around it.\n\
+             Except: when the text ends with a request to change the user's own text (\"make the above shorter\", \
+             \"fix my grammar\", \"translate this\"), nothing is added at the marker. Put `instruction` alone on the \
+             first line, then the whole new field text with the request carried out and left out."
             .into(),
         _ => format!(
             "First decide what the field text is:\n{DRAFT_OR_INSTRUCTION}\n\

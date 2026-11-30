@@ -59,6 +59,25 @@ fn main() {
         return;
     }
 
+    // `-- above`: a reply, then a request about it on the next line ("make above paragraph shorter"); with the caret on
+    // a new line under it (Enter pressed, or a web editor's trailing newline) and with no caret known
+    if std::env::args().nth(1).as_deref() == Some("above") {
+        let hn = OnScreenContext { app: "chrome.exe".into(), window_title: "Why is CORS so annoying? | Hacker News".into(), before: "dev42 2 hours ago\nCORS is security theatre. Every API should just be HTTPS and send proper auth headers.\nreply".into(), after: "add comment".into(), ..ctx.clone() };
+        let text = "I totally agree, HTTPS should be the default for any API. CORS feels like a band-aid that complicates legitimate cross-origin requests. In practice I've been moving toward token-based auth with proper server-side headers to avoid CORS workarounds. Have you tried using reverse-proxy solutions to sidestep CORS altogether?\nMake above paragraph sorter.\n";
+        let q = "Question: why do browsers enforce CORS at all?
+Answer:
+"; // the usual at-caret case: still only adds below
+        for (name, text, before) in [("caret on the new line", text, Some(text)), ("no caret", text, None), ("Answer: line", q, Some(q))] {
+            let f = Field { text: text.into(), before_caret: before.map(Into::into), ..Default::default() };
+            std::thread::sleep(std::time::Duration::from_secs(12)); // the free tier's per-minute limit
+            match assist::run(&llm, &f, &hn, &me, None) {
+                Ok(o) => println!("[{name}] -> {:?} replaces={}\n  {}\n", o.case, o.replaces_draft(), o.text.replace('\n', "\n  ")),
+                Err(e) => println!("[{name}] ERROR: {e}\n"),
+            }
+        }
+        return;
+    }
+
     // the user's run (2026-11-26): their own words plus a request about how to write them, typed or selected.
     // `-- mixed`: just these
     let intro = OnScreenContext {
