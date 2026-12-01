@@ -451,8 +451,9 @@ async function loadMemory() {
   $('memState').textContent = state;
   $('memBtns').innerHTML = {
     on: `<span class="hint" style="margin:0">Pause:</span><button class="plain" data-p="15m">15 min</button><button class="plain" data-p="1h">1 hour</button>
-         <button class="plain" data-p="tomorrow">Until tomorrow</button><button class="plain" id="memOff">Turn off</button>`,
-    paused: `<button class="plain" data-p="resume">Resume</button>`,
+         <button class="plain" data-p="tomorrow">Until tomorrow</button><button class="plain" id="memOff">Turn off</button>
+         <span class="hint" style="margin:0">or press Ctrl+Alt+P anywhere for 15 min</span>`,
+    paused: `<button class="plain" data-p="resume">Resume</button><span class="hint" style="margin:0">or press Ctrl+Alt+P</span>`,
     off: `<button class="plain" id="memOn">Turn on</button>`,
   }[mem.state];
   document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setMemory({ pause: b.dataset.p }));

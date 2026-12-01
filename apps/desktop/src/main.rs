@@ -75,6 +75,8 @@ fn main() {
             // memory: capture the window in front in the background (its own on/off, pause and ignore list)
             gopu_core::memory::start_capture();
 
+            let paused_by_key = app.handle().clone();
+            platform::on_pause_key(move || memory_ui::toggle_pause(&paused_by_key));
             platform::on_gopu_key(move || {
                 let s = Settings::load();
                 if s.paused {

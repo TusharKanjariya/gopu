@@ -2,7 +2,7 @@
 
 use crate::{keep_head, keep_tail, plausible_caret, Field, OnScreenContext, Rect, MAX_AFTER, MAX_BEFORE};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use windows::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_NOREPEAT};
+use windows::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT};
 use std::sync::{mpsc, OnceLock};
 use std::time::Duration;
 use windows::core::{BOOL, PWSTR};
@@ -25,6 +25,13 @@ static CHORD_VK: AtomicU32 = AtomicU32::new(0);
 /// The hook thread, which owns the backup shortcut's registration.
 static HOOK_THREAD: AtomicU32 = AtomicU32::new(0);
 const HOTKEY_ID: i32 = 1;
+const PAUSE_HOTKEY_ID: i32 = 2;
+static ON_PAUSE_KEY: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
+
+/// Ctrl+Alt+P anywhere calls `f` (memory's pause switch). Call before `on_gopu_key`.
+pub fn on_pause_key(f: impl Fn() + Send + Sync + 'static) {
+    let _ = ON_PAUSE_KEY.set(Box::new(f));
+}
 const WM_APP_KEYS: u32 = WM_APP + 1;
 
 #[derive(Debug, Clone, Copy)]
@@ -165,8 +172,18 @@ pub fn on_gopu_key(on_tap: impl Fn() + Send + 'static) {
         let _ = PeekMessageW(&mut msg, None, 0, 0, PM_NOREMOVE); // the thread's queue exists before anyone posts to it
         HOOK_THREAD.store(windows::Win32::System::Threading::GetCurrentThreadId(), Ordering::SeqCst);
         register_chord();
+        if ON_PAUSE_KEY.get().is_some()
+            && RegisterHotKey(None, PAUSE_HOTKEY_ID, HOT_KEY_MODIFIERS(MOD_CONTROL.0 | MOD_ALT.0 | MOD_NOREPEAT.0), u32::from(b'P')).is_err()
+        {
+            println!("Ctrl+Alt+P is taken by another app; pause memory from the tray instead");
+        }
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
             match msg.message {
+                WM_HOTKEY if msg.wParam.0 == PAUSE_HOTKEY_ID as usize => {
+                    if let Some(f) = ON_PAUSE_KEY.get() {
+                        std::thread::spawn(f); // never block the hook thread
+                    }
+                }
                 WM_HOTKEY => {
                     let _ = tx.send(Ev::Hotkey);
                 }
@@ -355,6 +372,7 @@ unsafe fn cached_tree(hwnd: HWND, timeout_ms: Option<u32>) -> Option<IUIAutomati
     for id in [
         UIA_NamePropertyId, UIA_ControlTypePropertyId, UIA_IsPasswordPropertyId, UIA_IsOffscreenPropertyId,
         UIA_BoundingRectanglePropertyId, UIA_ValueValuePropertyId, UIA_HasKeyboardFocusPropertyId,
+        UIA_AutomationIdPropertyId, UIA_HelpTextPropertyId,
     ] {
         req.AddProperty(id).ok()?;
     }
@@ -411,6 +429,10 @@ impl Walk {
         // No field (capture): nothing to anchor on, all text goes in `before`.
         if !self.anchored && self.field.w > 0 && el.CachedBoundingRectangle().map(to_rect).ok() == Some(self.field) {
             self.anchored = true;
+            return;
+        }
+        // a box the app didn't flag as a password, but whose label, id or hint says it holds a secret (an OTP, a PIN)
+        if ty == UIA_EditControlTypeId && secret_box(el) {
             return;
         }
         let hidden = quiet || offscreen;
@@ -470,6 +492,13 @@ impl Walk {
 const CAPTION_BUTTONS: &[&str] = &["Minimize", "Maximize", "Restore", "Restore Down", "Close"];
 
 /// The on-screen part of an element's TextPattern text, when it has any.
+/// The box's label (name), id or hint (help text) names a secret: see `privacy::secret_label`.
+unsafe fn secret_box(el: &IUIAutomationElement) -> bool {
+    [el.CachedName(), el.CachedAutomationId(), el.CachedHelpText()]
+        .into_iter()
+        .any(|p| p.is_ok_and(|b| crate::privacy::secret_label(&b.to_string())))
+}
+
 unsafe fn visible_text(el: &IUIAutomationElement) -> Option<String> {
     let ranges = el.GetCachedPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId).ok()?.GetVisibleRanges().ok()?;
     let text: Vec<String> =

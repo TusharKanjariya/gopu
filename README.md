@@ -63,8 +63,9 @@ to delete it.
 | Your model key, in the Windows credential store | Nothing else. No account, no analytics |
 
 Memory never reads passwords, sign-in or payment pages, banks, health sites, password managers or private windows.
-Card numbers, keys and ID numbers are masked before anything is saved. Pause it, add apps to "Never capture", or
-turn it off in **Settings → Privacy**.
+Boxes labelled as one-time codes, PINs or card security codes are skipped even when an app doesn't mark them as
+passwords. Card numbers, keys and ID numbers are masked before anything is saved. Press **Ctrl+Alt+P** to pause memory
+for 15 minutes (again to resume), add apps to "Never capture", or turn it off in **Settings → Privacy**.
 
 ## Use your memory in other AI apps
 

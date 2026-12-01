@@ -110,6 +110,25 @@ pub fn watch_pause(app: AppHandle) {
     });
 }
 
+/// Ctrl+Alt+P: memory on -> paused for 15 minutes; paused -> on again. Off stays off. The tray icon dims while
+/// paused and Gopu's tab hops, so the press shows.
+// ponytail: no spoken note; the dimmed tray icon and its tooltip say the state. Add a toast if users miss it.
+pub fn toggle_pause(app: &AppHandle) {
+    let n = now();
+    let done = match Settings::load().memory_state(n) {
+        MemoryState::On => pause(Some(n + 15 * 60)),
+        MemoryState::Paused(_) => pause(None),
+        MemoryState::Off => return,
+    };
+    if let Err(e) = done {
+        return println!("memory: {e}");
+    }
+    refresh_tray(app);
+    if let Some(w) = tauri::Manager::get_webview_window(app, "anchor") {
+        let _ = w.eval("anchor.hop()");
+    }
+}
+
 fn pause(until: Option<i64>) -> Result<(), String> {
     update(|s| s.memory_paused_until = until)
 }

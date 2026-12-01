@@ -94,6 +94,32 @@ pub fn ignore_entry(input: &str) -> Option<String> {
     })
 }
 
+/// A box whose label or id says it holds a secret (one-time code, PIN, card security code, ID number): memory skips
+/// its text even when the app didn't flag it as a password. `camelCase` and `snake-case` ids count word by word.
+pub fn secret_label(label: &str) -> bool {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| {
+        Regex::new(concat!(
+            r"(?i)\b(?:otp|one ?time (?:code|password|passcode|pin)|verification code|security code|confirmation code|",
+            r"auth(?:entication|enticator)? code|2fa|mfa|totp|sms code|pin(?: code| number)?|cvv2?|cvc2?|csc|cid|",
+            r"card verification|ssn|social security|passcode|passphrase|password|passwd|pwd|secret|api ?key|",
+            r"access token|recovery code|backup code|seed phrase|recovery phrase|private key)\b",
+        ))
+        .expect("secret label pattern")
+    });
+    // "otpInput" -> "otp Input", "cc_csc" -> "cc csc"
+    let mut words = String::with_capacity(label.len() + 8);
+    let mut prev_lower = false;
+    for c in label.chars() {
+        if c.is_uppercase() && prev_lower {
+            words.push(' ');
+        }
+        prev_lower = c.is_lowercase();
+        words.push(if c == '_' || c == '-' || c == '.' { ' ' } else { c });
+    }
+    re.is_match(&words)
+}
+
 /// Does an ignore-list entry cover this window? Apps by exe name; a site covers its subdomains.
 pub fn ignored(entry: &str, app: &str, site: Option<&str>) -> bool {
     if entry.ends_with(".exe") {
@@ -196,6 +222,18 @@ fn verhoeff_ok(s: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn secret_labels() {
+        for yes in ["Enter OTP", "otpInput", "One-time code", "Verification code", "PIN", "Your PIN code", "CVV", "cc-csc",
+            "Security code", "SSN", "Recovery phrase", "2FA code", "authenticator code", "Password", "new_password"] {
+            assert!(secret_label(yes), "{yes}");
+        }
+        for no in ["Message", "Search", "Pinterest", "Spinner", "Opinion", "Pinned messages", "Shipping address",
+            "Write a comment", "Code", "Access", "Tokens of appreciation", "Mention someone"] {
+            assert!(!secret_label(no), "{no}");
+        }
+    }
 
     #[test]
     fn sites() {
