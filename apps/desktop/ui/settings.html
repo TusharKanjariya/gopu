@@ -2,11 +2,13 @@
 <!-- Gopu settings window. OS-native look with saffron as the only brand colour (brand decision 16). -->
 <html lang="en"><head><meta charset="utf-8"><title>Gopu settings</title><style>
   :root{color-scheme:light dark;--bg:#f3f3f3;--card:#fff;--line:#e5e5e5;--field:#fff;--fline:#d1d1d1;--text:#1b1b1b;--sub:#616161;
-    --hover:#eaeaea;--accent:#B2600B;--accent-fg:#fff;--ring:#E8891C;--ok:#107c10;--bad:#c42b1c}
+    --hover:#eaeaea;--accent:#B2600B;--accent-fg:#fff;--ring:#B2600B;--ok:#107c10;--bad:#c42b1c}
   @media (prefers-color-scheme:dark){:root{--bg:#202020;--card:#2b2b2b;--line:#3a3a3a;--field:#2f2f2f;--fline:#4a4a4a;--text:#f3f3f3;--sub:#a8a8a8;
-    --hover:#333;--accent:#E8891C;--accent-fg:#1b1b1b;--ok:#6ccb5f;--bad:#ff99a4}}
+    --hover:#333;--accent:#E8891C;--accent-fg:#1b1b1b;--ring:#E8891C;--ok:#6ccb5f;--bad:#ff99a4}}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif}
+  ::selection{background:#FFD29A;color:#1b1b1b}
+  input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
   body{display:flex}
   nav{width:200px;padding:16px 8px;display:flex;flex-direction:column;gap:2px}
   nav button{all:unset;position:relative;padding:9px 14px;border-radius:5px;cursor:default}
@@ -31,12 +33,12 @@
   .row{display:flex;gap:12px}.row>div{flex:1}
   .grp{margin-bottom:16px}
   textarea{resize:vertical;line-height:1.4}
-  input[type=text],input[type=password],input[type=url],select,textarea{width:100%;font:inherit;color:var(--text);background:var(--field);border:1px solid var(--fline);
+  input[type=text],input[type=password],input[type=url],input[type=search],select,textarea{width:100%;font:inherit;color:var(--text);background:var(--field);border:1px solid var(--fline);
     border-bottom-width:2px;border-radius:4px;padding:6px 10px;outline:0}
   input:focus,select:focus,textarea:focus{border-bottom-color:var(--ring)}
   .key{display:flex;gap:8px}
   .days{display:flex;gap:4px}
-  .days button{width:26px;height:26px;border-radius:50%;border:1px solid var(--fline);background:var(--field);color:var(--text);font:inherit;font-size:11px;padding:0}
+  .days button{width:26px;height:26px;border-radius:50%;border:1px solid var(--fline);background:var(--field);color:var(--text);font:inherit;font-size:12px;padding:0}
   .days button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
   input[type=date],input[type=time]{font:inherit;color:var(--text);background:var(--field);border:1px solid var(--fline);border-radius:4px;padding:5px 8px}
   .hint{color:var(--sub);font-size:12px;margin-top:4px}
@@ -44,13 +46,13 @@
   footer button{font:inherit;border-radius:4px;padding:6px 18px;border:1px solid var(--fline);background:var(--field);color:var(--text)}
   footer button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
   footer button:focus-visible,.key button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
-  .key button{font:inherit;border-radius:4px;padding:0 12px;border:1px solid var(--fline);background:var(--field);color:var(--text)}
-  label.check{display:flex;align-items:center;gap:10px;font-weight:600}
+  .key button{font:inherit;border-radius:4px;padding:6px 14px;border:1px solid var(--fline);background:var(--field);color:var(--text)}
+  label.check{display:flex;align-items:center;gap:10px}
   label.check input{width:18px;height:18px;accent-color:var(--accent);margin:0}
   label.check input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
   button.plain{font:inherit;border-radius:4px;padding:6px 14px;border:1px solid var(--fline);background:var(--field);color:var(--text)}
   button.plain:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
-  #status{font-size:13px}#status.ok{color:var(--ok)}#status.bad{color:var(--bad)}
+  #status{font-size:13px}#status:empty{display:none}#status.ok{color:var(--ok)}#status.bad{color:var(--bad)}
   [hidden]{display:none!important}
   /* memory pages (Search, Privacy) */
   nav .grp{font-size:12px;color:var(--sub);padding:12px 14px 2px}
@@ -68,6 +70,8 @@
   .acts{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}.grow{flex:1}
   .box{border:1px solid var(--line);border-radius:6px;padding:12px 14px}
   .line1{display:flex;gap:8px;align-items:center}
+  .pause{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  @media (forced-colors:active){nav button[aria-current]{outline:2px solid Highlight}}
   .line1 select{width:auto}
   .item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
   button.bad{color:var(--bad)}
@@ -217,7 +221,8 @@
     <p class="sub">What Gopu remembers, and what it never touches.</p>
     <h2>Memory</h2>
     <div class="box">
-      <div class="line1"><b id="memState" class="grow"></b><span id="memBtns" class="line1"></span></div>
+      <div class="line1"><b id="memState" class="grow"></b><span id="memMain"></span></div>
+      <div id="memBtns" class="pause"></div>
       <div class="hint">Passwords, sign-in and payment pages, banks, health sites, password managers and private windows are never captured. Card numbers, keys and ID numbers are masked before anything is saved.</div>
     </div>
     <h2>Never capture</h2>
@@ -284,8 +289,8 @@ function showPage(id) {
   document.querySelectorAll('.page').forEach(p => p.hidden = p.id !== id);
   const mem = MEMORY_PAGES.includes(id);
   $('test').hidden = id !== 'model';
-  $('save').hidden = mem || id === 'keys';
-  $('autoline').hidden = id !== 'keys';
+  $('save').hidden = id !== 'model';
+  $('autoline').hidden = id === 'model' || mem;
   $('memline').hidden = !mem;
   status('');
   if (mem) loadMemory();
@@ -424,22 +429,26 @@ window.addEventListener('keydown', e => {
   saveKeys();
 });
 
-// the Gopu key page saves each change at once, on top of what's saved (other pages' unsaved edits stay unsaved)
-async function saveKeys() {
-  const change = {
-    key: +$('gkey').value, chord,
-    ask_anchor: document.querySelector('input[name=anchor]:checked')?.value === 'taskbar' ? 'taskbar' : null,
-    autostart_off: !$('autostart').checked,
-  };
+// every page but Model saves each change at once, on top of what's saved (Model's unsaved edits stay unsaved)
+async function savePart(change) {
   try {
     await invoke('settings_save', { saved: { ...data.saved, ...change }, key: null });
     Object.assign(data.saved, change);
     status('Saved.', 'ok');
-  } catch (e) {
-    status(`Couldn't save: ${e}`, 'bad');
-    chord = data.saved.chord || null; showChord(); // a refused shortcut goes back to the saved one
-  }
+    return true;
+  } catch (e) { status(`Couldn't save: ${e}`, 'bad'); }
 }
+async function saveKeys() {
+  const ok = await savePart({
+    key: +$('gkey').value, chord,
+    ask_anchor: document.querySelector('input[name=anchor]:checked')?.value === 'taskbar' ? 'taskbar' : null,
+    autostart_off: !$('autostart').checked,
+  });
+  if (!ok) { chord = data.saved.chord || null; showChord(); } // a refused shortcut goes back to the saved one
+}
+const blankOrNull = v => v.trim() || null;
+const saveYou = () => savePart({ user_name: blankOrNull($('name').value), about: blankOrNull($('about').value), style: blankOrNull($('style').value) });
+const saveAbout = () => savePart({ debug: $('debug').checked, updates_off: !$('updAuto').checked });
 
 $('openLogs').onclick = async () => {
   try { await invoke('open_logs'); } catch (e) { status(`Couldn't open it: ${e}`, 'bad'); }
@@ -478,13 +487,13 @@ async function loadMemory() {
   $('memline').textContent = `${state} · Memory: ${size(mem.bytes)}${since} · kept for ${KEEP[mem.keep_days]}`;
   // Privacy page
   $('memState').textContent = state;
-  $('memBtns').innerHTML = {
-    on: `<span class="hint" style="margin:0">Pause:</span><button class="plain" data-p="15m">15 min</button><button class="plain" data-p="1h">1 hour</button>
-         <button class="plain" data-p="tomorrow">Until tomorrow</button><button class="plain" id="memOff">Turn off</button>
-         <span class="hint" style="margin:0">or press Ctrl+Alt+P anywhere for 15 min</span>`,
-    paused: `<button class="plain" data-p="resume">Resume</button><span class="hint" style="margin:0">or press Ctrl+Alt+P</span>`,
-    off: `<button class="plain" id="memOn">Turn on</button>`,
-  }[mem.state];
+  $('memMain').innerHTML = { on: '<button class="plain" id="memOff">Turn off</button>', paused: '<button class="plain" data-p="resume">Resume</button>',
+    off: '<button class="plain" id="memOn">Turn on</button>' }[mem.state];
+  $('memBtns').hidden = mem.state === 'off';
+  $('memBtns').innerHTML = mem.state === 'on'
+    ? `<span>Pause for</span><button class="plain" data-p="15m">15 min</button><button class="plain" data-p="1h">1 hour</button>
+       <button class="plain" data-p="tomorrow">Until tomorrow</button><span class="hint" style="margin:0">Or press Ctrl+Alt+P anywhere.</span>`
+    : '<span class="hint" style="margin:0">Ctrl+Alt+P resumes it from anywhere.</span>';
   document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setMemory({ pause: b.dataset.p }));
   if ($('memOff')) $('memOff').onclick = () => setMemory({ on: false });
   if ($('memOn')) $('memOn').onclick = () => setMemory({ on: true });
@@ -511,7 +520,8 @@ $('keep').onchange = () => setMemory({ keepDays: +$('keep').value });
 function forgetButtons() {
   $('forgetRow').innerHTML = `<button class="plain" data-f="hour">Forget the last hour</button><button class="plain" data-f="today">Forget today</button>
     <span class="grow"></span><button class="plain bad" id="forgetAll">Forget everything…</button>`;
-  document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => forget(b.dataset.f));
+  document.querySelectorAll('[data-f]').forEach(b => b.onclick = e => confirmIn(e.currentTarget,
+    `${b.dataset.f === 'hour' ? 'Forget the last hour' : 'Forget everything from today'}? This can't be undone.`, 'Forget', () => forget(b.dataset.f)));
   $('forgetAll').onclick = () => {
     $('forgetRow').innerHTML = `<span class="grow">Forget everything Gopu remembers? This can't be undone.</span>
       <button class="plain" id="no">Cancel</button><button class="plain bad" id="yes">Forget everything</button>`;
@@ -616,7 +626,7 @@ async function openCapture(id) {
       <span class="grow"></span><button class="plain" id="never">Never capture ${esc(appName(target))}</button></div></div>`;
   $('back').onclick = () => { closeCapture(); runSearch(); };
   $('copy').onclick = () => navigator.clipboard.writeText(c.text).then(() => status('Copied.', 'ok'), e => err(e));
-  $('forget1').onclick = async () => { await forget('one', id); closeCapture(); runSearch(); };
+  $('forget1').onclick = e => confirmIn(e.currentTarget, "Forget this capture? This can't be undone.", 'Forget', async () => { await forget('one', id); closeCapture(); runSearch(); });
   $('never').onclick = () => ignore(target, () => { closeCapture(); runSearch(); }, $('dActs'));
 }
 
@@ -639,12 +649,12 @@ async function loadAsks(list) {
   $('asks').innerHTML = list.length ? list.map((a, i) => `<div class="item" data-ai="${i}" style="align-items:flex-start">
       <div class="grow"><input type="text" value="${esc(a.name)}" maxlength="40" aria-label="Button name" style="font-weight:600;margin-bottom:4px">
         <textarea rows="3" aria-label="What it asks">${esc(a.text)}</textarea></div>
-      <button class="plain" data-act="save">Save</button><button class="plain bad" data-act="del">Delete</button></div>`).join('')
+      <button class="plain bad" data-act="del">Delete</button></div>`).join('')
     : '<div class="empty">No saved asks yet.</div>';
   document.querySelectorAll('[data-ai]').forEach(row => {
     const index = +row.dataset.ai;
-    row.querySelector('[data-act=save]').onclick = async () => {
-      try { loadAsks(await invoke('ask_saved_set', { index, name: row.querySelector('input').value, text: row.querySelector('textarea').value })); status('Saved.', 'ok'); } catch (e) { err(e); }
+    row.querySelector('input').onchange = row.querySelector('textarea').onchange = async () => {
+      try { await invoke('ask_saved_set', { index, name: row.querySelector('input').value, text: row.querySelector('textarea').value }); status('Saved.', 'ok'); } catch (e) { err(e); loadAsks(); }
     };
     row.querySelector('[data-act=del]').onclick = e => confirmIn(e.currentTarget, 'Delete this ask?', 'Delete', async () => {
       try { loadAsks(await invoke('ask_saved_delete', { index })); status('Ask deleted.', 'ok'); } catch (e) { err(e); }
@@ -769,16 +779,16 @@ async function loadStyle() {
       <input type="checkbox" ${r.on ? 'checked' : ''} aria-label="On" style="accent-color:var(--accent)">
       <div class="grow"><input type="text" class="rule" value="${esc(r.rule)}" aria-label="Rule">
         <div class="hint" style="margin:0">${r.scope ? esc(appName(r.scope)) : 'Everywhere'} · ${r.source === 'instruction' ? 'you said it' : 'learned from your edits'}${r.edited ? ' · edited by you' : ''}</div></div>
-      <button class="plain" data-act="save">Save</button><button class="plain bad" data-act="del">Delete</button></div>`).join('')
+      <button class="plain bad" data-act="del">Delete</button></div>`).join('')
     : '<div class="empty">No rules yet.</div>';
   document.querySelectorAll('[data-rid]').forEach(row => {
     const id = +row.dataset.rid, text = row.querySelector('input[type=text]'), on = row.querySelector('input[type=checkbox]');
+    // saves on each change; redrawing only on failure keeps focus where the user is
     const save = async () => {
-      try { await invoke('style_save', { id, rule: text.value, on: on.checked }); status('Saved.', 'ok'); } catch (e) { err(e); }
-      loadStyle();
+      try { await invoke('style_save', { id, rule: text.value, on: on.checked }); status('Saved.', 'ok'); } catch (e) { err(e); loadStyle(); }
     };
-    row.querySelector('[data-act=save]').onclick = save;
-    on.onchange = save;
+    text.onchange = on.onchange = save;
+    text.onkeydown = e => { if (e.key === 'Enter') text.blur(); };
     row.querySelector('[data-act=del]').onclick = e => confirmIn(e.currentTarget, 'Delete this rule?', 'Delete', async () => {
       try { await invoke('style_delete', { id }); status('Rule deleted.', 'ok'); } catch (e) { err(e); }
       loadStyle();
@@ -802,17 +812,17 @@ async function loadPeople() {
       <div class="grp"><label class="f" for="pAli">Also known as</label><input type="text" id="pAli" value="${esc(p.aliases.join(', '))}" placeholder="Other names, comma separated"></div></div>
     <div class="grp"><label class="f" for="pFacts">Facts</label><textarea id="pFacts" rows="6" spellcheck="false">${esc(p.facts.map(f => `${f.date} ${f.fact}`).join('\n'))}</textarea>
       <div class="hint">One per line, starting with its date. Once you edit a page, Gopu keeps your words and only adds new facts.</div></div>
-    <div class="acts" id="pActs"><button class="plain" id="pSave">Save</button><button class="plain bad" id="pDel">Delete page</button>
+    <div class="acts" id="pActs"><button class="plain bad" id="pDel">Delete page</button>
       <span class="grow"></span><button class="plain" id="pNever">Never make a page for ${esc(p.name.split(' ')[0])}</button></div>`
     : `<div class="empty">No pages yet. After you use the Gopu key with someone on two different days, in a one-to-one chat or an email, Gopu starts a short page about them here.</div>`;
   if (!p) return;
-  $('pSave').onclick = async () => {
+  // each field saves when you leave it (so switching person never loses edits); no redraw, so focus stays put
+  ['pSum', 'pLang', 'pAli', 'pFacts'].forEach(f => $(f).onchange = async () => {
     try {
       await invoke('people_save', { id: p.id, summary: $('pSum').value, language: $('pLang').value, aliases: $('pAli').value, facts: $('pFacts').value });
       status('Saved. Gopu keeps your words from now on.', 'ok');
-    } catch (e) { return err(e); }
-    loadPeople();
-  };
+    } catch (e) { err(e); }
+  });
   const del = never => async () => {
     try { await invoke('people_delete', { id: p.id, never }); } catch (e) { return err(e); }
     status(never ? `Gopu won't make a page for ${p.name} again.` : 'Page deleted.', 'ok');
@@ -851,6 +861,10 @@ async function loadPeople() {
   $('offersOn').onchange = async () => { try { await invoke('offers_set', { on: $('offersOn').checked }); status('Saved.', 'ok'); } catch (e) { err(e); } };
   document.querySelector(`input[name=anchor][value=${data.saved.ask_anchor === 'taskbar' ? 'taskbar' : 'edge'}]`).checked = true;
   [$('autostart'), ...document.querySelectorAll('input[name=anchor]')].forEach(el => el.onchange = saveKeys);
+  // typing saves once it pauses, so closing the window right after an edit keeps it
+  let youT;
+  ['name', 'about', 'style'].forEach(id => $(id).oninput = () => { clearTimeout(youT); youT = setTimeout(saveYou, 600); });
+  $('debug').onchange = $('updAuto').onchange = saveAbout;
   // arrow keys on the closed list change it once per press: save once they stop, not on every step
   let gkeyT;
   $('gkey').onchange = () => { clearTimeout(gkeyT); gkeyT = setTimeout(saveKeys, 400); };

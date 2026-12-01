@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T00:00:00Z",
+  "title": "Design System: Gopu",
+  "extensions": {
+    "colorMeta": {
+      "saffron": { "role": "primary", "displayName": "Burnt Saffron", "canonical": "#E8891C", "tonalRamp": ["#3A1F05","#5E3309","#8A4B0D","#B2600B","#E8891C","#F2A85A","#F8CB98","#FCE9D3"] },
+      "saffron-deep": { "role": "primary", "displayName": "Deep Saffron", "canonical": "#B2600B" },
+      "shell-light": { "role": "neutral", "displayName": "Shell", "canonical": "#F3F3F3" },
+      "surface-light": { "role": "neutral", "displayName": "Sheet", "canonical": "#FFFFFF" }
+    },
+    "shadows": [
+      { "name": "flyout", "value": "0 8px 16px rgba(0,0,0,.14)", "purpose": "Only on panels floating above other apps." }
+    ],
+    "motion": [
+      { "name": "ease-out-quick", "value": "cubic-bezier(0.16, 1, 0.3, 1) 160ms", "purpose": "Hover, focus and panel entrances; off under reduced motion." }
+    ]
+  },
+  "components": [
+    { "name": "Primary Button", "kind": "button", "refersTo": "button-primary", "description": "The one saffron action per window.",
+      "html": "<button class=\"ds-btn-primary\">Save</button>",
+      "css": ".ds-btn-primary{font:600 14px 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;background:#B2600B;color:#fff;border:1px solid #B2600B;border-radius:4px;padding:6px 18px}.ds-btn-primary:hover{background:#9c540a}.ds-btn-primary:focus-visible{outline:2px solid #E8891C;outline-offset:1px}" },
+    { "name": "Standard Button", "kind": "button", "refersTo": "button-standard", "description": "Every other action.",
+      "html": "<button class=\"ds-btn\">Cancel</button>",
+      "css": ".ds-btn{font:14px 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;background:#fff;color:#1b1b1b;border:1px solid #d1d1d1;border-radius:4px;padding:6px 14px}.ds-btn:hover{background:#f6f6f6}.ds-btn:focus-visible{outline:2px solid #E8891C;outline-offset:1px}" },
+    { "name": "Text Field", "kind": "input", "refersTo": "input-text", "description": "Windows 11 field with saffron bottom stroke on focus.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search memory\">",
+      "css": ".ds-input{font:14px 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;background:#fff;color:#1b1b1b;border:1px solid #d1d1d1;border-bottom-width:2px;border-radius:4px;padding:6px 10px;outline:0}.ds-input:focus{border-bottom-color:#E8891C}" },
+    { "name": "Nav Item", "kind": "nav", "refersTo": "nav-item-active", "description": "Left nav with saffron pip on the active page.",
+      "html": "<nav class=\"ds-nav\"><button aria-current=\"page\">Gopu key</button><button>Memory</button></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:2px;width:200px;font:14px 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif}.ds-nav button{all:unset;position:relative;padding:9px 14px;border-radius:5px}.ds-nav button:hover{background:#eaeaea}.ds-nav button[aria-current]{background:#eaeaea;font-weight:600}.ds-nav button[aria-current]::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:#E8891C}" },
+    { "name": "Choice Card", "kind": "card", "refersTo": "choice-card", "description": "Radio choice with saffron selected border.",
+      "html": "<label class=\"ds-card\"><input type=\"radio\" name=\"m\" checked>Groq<small>Free, fast</small></label>",
+      "css": ".ds-card{display:block;position:relative;border:2px solid #E8891C;border-radius:6px;padding:9px 11px;font:600 14px 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif}.ds-card input{position:absolute;opacity:0}.ds-card small{display:block;font-weight:400;font-size:12px;color:#616161}" }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Companion",
+    "keyCharacteristics": ["Native OS look in light and dark, with saffron as the only brand colour.","A flat, layered shell: Mica-style backdrop, solid content sheet, 1px hairlines.","The mascot carries the emotion; the UI carries the precision.","Keyboard-complete, with a visible saffron focus ring on every control."],
+    "rules": [
+      { "name": "The Three Jobs Rule", "body": "Saffron does exactly three jobs: the primary action, focus and selection.", "section": "colors" },
+      { "name": "The One Primary Rule", "body": "Each window has at most one saffron-filled button visible at a time.", "section": "colors" },
+      { "name": "The Weight-Not-Size Rule", "body": "Hierarchy inside a page comes from weight and Sub Ink, not extra sizes.", "section": "typography" },
+      { "name": "The Float-Only Shadow Rule", "body": "A shadow means this sits above other apps.", "section": "elevation" }
+    ]
+  }
+}
