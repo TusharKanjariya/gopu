@@ -9,3 +9,4 @@ target/
 .no-commit
 .scratch/
 *.mp4
+.unslop-anything/

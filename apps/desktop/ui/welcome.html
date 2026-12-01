@@ -29,7 +29,9 @@
   button.s{font:inherit;border:1px solid #d1d1d1;border-radius:4px;padding:5px 12px;background:#fff;color:#333;cursor:pointer}
   button:disabled{opacity:.55;cursor:default}
   button:focus-visible,.chip:focus-visible,a:focus-visible{outline:2px solid #E8891C;outline-offset:2px}
-  a{color:#B2600B;cursor:pointer}
+  a,button.link{color:#B2600B;cursor:pointer}
+  button.link{font:inherit;background:none;border:0;padding:0;text-decoration:underline}
+  button.link:focus-visible{outline:2px solid #E8891C;outline-offset:2px}
   .chips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}
   .chip{font:inherit;font-size:11.5px;border:1px solid #e6d5bf;border-radius:12px;padding:2px 9px;background:#fff;color:#2B170A;cursor:pointer}
   .chip[aria-pressed=true]{border:1.5px solid #E8891C;background:#FFF3E3;font-weight:600}
@@ -89,7 +91,7 @@ function demo() {
   step = 1;
   say(`<p>Hi, I'm <b>Gopu</b>! I help in any text box. Click in this one, tap <span class="key">${esc(keyName)}</span> and watch me tidy it:</p>
     <input class="demo" id="demo" value="ya i'll send it tmrw" aria-label="Practice text box" spellcheck="false">
-    <div class="acts"><a class="left" id="showMe" tabindex="0">Show me without the key</a><button class="b" id="next" disabled>Next</button></div>`);
+    <div class="acts"><button class="link left" id="showMe">Show me without the key</button><button class="b" id="next" disabled>Next</button></div>`);
   $('showMe').onclick = play;
   $('next').onclick = name;
   const d = $('demo');
@@ -123,7 +125,7 @@ function name() {
   const go = async () => {
     const v = $('name').value.trim();
     if (!v) return status('Your name helps me a lot. Please add it.', 'bad');
-    await save({ user_name: v });
+    try { await save({ user_name: v }); } catch (e) { return status(`Couldn't save your name: ${e}. Try again.`, 'bad'); }
     about();
   };
   $('next').onclick = go;
@@ -136,9 +138,12 @@ function about() {
   say(`<p>Tell me a little about you: your work, who you usually write to.</p>
     <textarea id="about" maxlength="2000" placeholder="I'm a developer at a small agency. I mostly write to clients and my team.">${esc(data.saved.about || '')}</textarea>
     <p class="fine">${PRIVATE}</p>
-    <div class="acts"><button class="s" id="skip">Skip</button><button class="b" id="next">Next</button></div>`);
+    <div class="acts"><span id="msg" class="left"></span><button class="s" id="skip">Skip</button><button class="b" id="next">Next</button></div>`);
   $('skip').onclick = () => memory();
-  $('next').onclick = async () => { await save({ about: $('about').value.trim() || null }); memory(); };
+  $('next').onclick = async () => {
+    try { await save({ about: $('about').value.trim() || null }); } catch (e) { return status(`Couldn't save that: ${e}. Try again.`, 'bad'); }
+    memory();
+  };
 }
 
 // 3b · memory: on by default; this says so once, with an easy way out (memory-v1.1 tickets 03 and 06)
@@ -149,8 +154,10 @@ function memory() {
     <p class="fine">I never read passwords or banking pages, and I never keep card numbers, keys or ID numbers.</p>
     <div class="acts"><button class="s" id="no">Not now</button><button class="b" id="yes">Sounds good</button></div>`);
   const pick = on => async () => {
-    try { await invoke('memory_set', { on, pause: null, keepDays: null }); } catch (e) { console.warn(e); }
-    model();
+    let warn = '';
+    try { await invoke('memory_set', { on, pause: null, keepDays: null }); }
+    catch (e) { warn = `I couldn't turn memory ${on ? 'on' : 'off'}. You can do it in Settings → Privacy.`; }
+    model(warn);
   };
   $('yes').onclick = pick(true);
   $('no').onclick = pick(false);
@@ -158,7 +165,7 @@ function memory() {
 
 // 4 · connect a model: always shown (a saved key shows as connected), skippable
 let pick = 'groq';
-async function model() {
+async function model(warn = '') {
   await load();
   const r = data.saved.provider || 'groq', p = data.providers.find(x => x.id === r);
   step = 4;
@@ -168,11 +175,11 @@ async function model() {
     const label = { groq: 'Groq · free', ollama: 'Ollama · local' }[id] || x.name;
     return `<button class="chip" data-id="${id}" aria-pressed="${id === pick}">${label}</button>`;
   }).join('') + '<button class="chip" data-id="more" aria-pressed="false">More…</button>';
-  say(`<p>Last thing: connect a model, so I have something to write with.<br><span class="fine">Without one I can't write anything. You can also do this later in Settings.</span></p>
+  say(`${warn ? `<p class="fine" style="color:#c42b1c">${esc(warn)}</p>` : ''}<p>Last thing: connect a model, so I have something to write with.<br><span class="fine">Without one I can't write anything. You can also do this later in Settings.</span></p>
     <div class="chips" role="group" aria-label="Provider">${chips}</div>
     <div id="keyRow"><input id="key" type="password" autocomplete="off" spellcheck="false" aria-label="API key"></div>
     <p class="fine" id="keyNote"></p>
-    <div class="line"><span id="msg"></span> <a id="getKey" tabindex="0">Get a free key</a></div>
+    <div class="line"><span id="msg"></span> <button class="link" id="getKey">Get a free key</button></div>
     <div class="acts"><button class="s" id="skip">Skip for now</button><button class="b" id="connect">Connect</button></div>`);
   document.querySelectorAll('.chip').forEach(c => c.onclick = () => choose(c.dataset.id));
   $('getKey').onclick = () => invoke('open_link', { which: 'groq-keys' });
@@ -233,9 +240,9 @@ async function connect() {
 function tryIt(connected = true) {
   step = connected ? 5 : 6;
   say(connected
-    ? `<p>All set! Open any chat, click in the reply box and tap <span class="key">${esc(keyName)}</span>. I'll come along!</p>
+    ? `<p>All set. Open any chat, click in the reply box and tap <span class="key">${esc(keyName)}</span>. I'll come along.</p>
       <div class="acts"><button class="s" id="later">I'll try it later</button></div>`
-    : `<p>Okay! I can't write until a model is connected, so I'll ask again next time you start me.
+    : `<p>Okay. I can't write until a model is connected, so I'll ask again next time you start me.
       You can add one any time: tray icon → <b>Settings…</b> → Model.</p>
       <div class="acts"><button class="b" id="later">Got it</button></div>`);
   $('later').onclick = () => invoke('welcome_done', { finished: true });

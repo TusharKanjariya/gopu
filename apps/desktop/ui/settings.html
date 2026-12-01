@@ -74,6 +74,13 @@
   .bar{height:8px;border-radius:4px;background:var(--line);position:relative;flex:1}
   .bar i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--ring)}
   .bar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--sub)}
+  /* a style rule reads as text until you point at it or edit it */
+  input.rule{border:1px solid transparent;border-bottom:2px solid transparent;background:transparent;padding:2px 6px;margin-left:-7px}
+  input.rule:hover{border-color:var(--fline)}
+  input.rule:focus{border-color:var(--fline);border-bottom-color:var(--ring);background:var(--field)}
+  button.res{all:unset;display:block;box-sizing:border-box;width:100%;padding:9px 10px;border-radius:6px;cursor:default}
+  button.res:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+  button.res[aria-current]{background:var(--hover)}
 </style></head><body>
 <nav aria-label="Settings sections">
   <button data-page="model" aria-current="page">Model</button>
@@ -258,6 +265,7 @@
     <button id="test">Test</button>
     <span id="status" role="status" aria-live="polite"></span>
     <span id="memline" class="hint" style="margin:0"></span>
+    <span id="autoline" class="hint" style="margin:0" hidden>Changes on this page save as you make them.</span>
   </footer>
 </main>
 <script>
@@ -274,7 +282,8 @@ function showPage(id) {
   document.querySelectorAll('.page').forEach(p => p.hidden = p.id !== id);
   const mem = MEMORY_PAGES.includes(id);
   $('test').hidden = id !== 'model';
-  $('save').hidden = mem;
+  $('save').hidden = mem || id === 'keys';
+  $('autoline').hidden = id !== 'keys';
   $('memline').hidden = !mem;
   status('');
   if (mem) loadMemory();
@@ -397,7 +406,7 @@ $('record').onclick = () => {
   $('chordShow').placeholder = 'Press the shortcut… (Esc to cancel)';
   $('record').disabled = true;
 };
-$('clearChord').onclick = () => { chord = null; showChord(); };
+$('clearChord').onclick = () => { chord = null; showChord(); saveKeys(); };
 window.addEventListener('keydown', e => {
   if (!recording) return;
   e.preventDefault();
@@ -410,7 +419,25 @@ window.addEventListener('keydown', e => {
   chord = { mods, vk };
   status('');
   done();
+  saveKeys();
 });
+
+// the Gopu key page saves each change at once, on top of what's saved (other pages' unsaved edits stay unsaved)
+async function saveKeys() {
+  const change = {
+    key: +$('gkey').value, chord,
+    ask_anchor: document.querySelector('input[name=anchor]:checked')?.value === 'taskbar' ? 'taskbar' : null,
+    autostart_off: !$('autostart').checked,
+  };
+  try {
+    await invoke('settings_save', { saved: { ...data.saved, ...change }, key: null });
+    Object.assign(data.saved, change);
+    status('Saved.', 'ok');
+  } catch (e) {
+    status(`Couldn't save: ${e}`, 'bad');
+    chord = data.saved.chord || null; showChord(); // a refused shortcut goes back to the saved one
+  }
+}
 
 $('openLogs').onclick = async () => {
   try { await invoke('open_logs'); } catch (e) { status(`Couldn't open it: ${e}`, 'bad'); }
@@ -527,7 +554,9 @@ async function loadMcp() {
   try { mcp = await invoke('mcp_state'); } catch (e) { return err(e); }
   $('mcpOn').checked = mcp.on;
   $('mcpMore').hidden = !mcp.on;
-  $('mcpHint').textContent = mcp.exe_found ? '' : `The server isn't next to Gopu yet (${mcp.exe}). Build it with cargo build -p gopu-desktop.`;
+  const dev = /[\\/]target[\\/](debug|release)[\\/]/i.test(mcp.exe); // a build from source, not an installed copy
+  $('mcpHint').textContent = mcp.exe_found ? '' : dev ? `The server isn't next to Gopu yet (${mcp.exe}). Build it with cargo build -p gopu-desktop.`
+    : "Gopu's memory server is missing, so other AI apps can't connect. Reinstalling Gopu puts it back.";
   $('mcpClients').innerHTML = mcp.clients.length
     ? mcp.clients.map((c, i) => `<div class="item"><span class="grow"><b>${esc(c.name)}</b> <span class="hint">read memory ${c.today} ${c.today === 1 ? 'time' : 'times'} today, last ${ago(c.last)}</span></span>
         <label class="check" style="font-weight:400"><input type="checkbox" data-client="${i}" ${c.blocked ? '' : 'checked'}> Allowed</label></div>`).join('')
@@ -561,14 +590,11 @@ async function runSearch() {
   try { hits = await invoke('memory_search', { q: $('q').value, range: $('range').value, app: $('appf').value || null }); } catch (e) { return err(e); }
   const q = $('q').value.trim();
   $('count').textContent = q ? `${hits.length}${hits.length === 50 ? '+' : ''} ${hits.length === 1 ? 'result' : 'results'}` : (hits.length ? 'Most recent' : '');
-  $('results').innerHTML = hits.map(h => `<div class="res" tabindex="0" data-id="${h.id}">
+  $('results').innerHTML = hits.map(h => `<button type="button" class="res" data-id="${h.id}">
       <div class="top">${badge(h.app)}<span class="ttl">${esc(h.title || appName(h.app))}</span><span class="hint" style="margin:0">${when(h.last_seen)}</span></div>
-      <div class="snip">${h.site ? `<span>${esc(h.site)}</span> · ` : ''}${marked(h.snippet.replace(/\s+/g, ' '))}</div></div>`).join('')
+      <div class="snip">${h.site ? `<span>${esc(h.site)}</span> · ` : ''}${marked(h.snippet.replace(/\s+/g, ' '))}</div></button>`).join('')
     || `<div class="empty">${q ? `Nothing found for “${esc(q)}”.` : 'Nothing remembered yet. Gopu fills this in as you work.'}</div>`;
-  document.querySelectorAll('.res').forEach(r => {
-    r.onclick = () => openCapture(+r.dataset.id);
-    r.onkeydown = e => { if (e.key === 'Enter') openCapture(+r.dataset.id); };
-  });
+  document.querySelectorAll('#results .res').forEach(r => r.onclick = () => openCapture(+r.dataset.id));
 }
 function closeCapture() { $('detail').hidden = true; $('list').hidden = false; }
 async function openCapture(id) {
@@ -592,6 +618,18 @@ async function openCapture(id) {
   $('never').onclick = () => ignore(target, () => { closeCapture(); runSearch(); }, $('dActs'));
 }
 
+// Delete asks first, in place of the button: "Delete this …? Cancel / Delete" (like Forget everything)
+function confirmIn(b, question, yes, run) {
+  const s = document.createElement('span');
+  s.className = 'line1';
+  s.innerHTML = `<span class="hint" style="margin:0">${esc(question)}</span><button class="plain">Cancel</button><button class="plain bad">${esc(yes)}</button>`;
+  b.replaceWith(s);
+  const [no, ok] = s.querySelectorAll('button');
+  no.onclick = () => { s.replaceWith(b); b.focus(); };
+  ok.onclick = run;
+  no.focus();
+}
+
 // Style
 // Saved asks (the Ask Gopu box's ★ buttons): edit the name and the request, or delete
 async function loadAsks(list) {
@@ -606,9 +644,9 @@ async function loadAsks(list) {
     row.querySelector('[data-act=save]').onclick = async () => {
       try { loadAsks(await invoke('ask_saved_set', { index, name: row.querySelector('input').value, text: row.querySelector('textarea').value })); status('Saved.', 'ok'); } catch (e) { err(e); }
     };
-    row.querySelector('[data-act=del]').onclick = async () => {
+    row.querySelector('[data-act=del]').onclick = e => confirmIn(e.currentTarget, 'Delete this ask?', 'Delete', async () => {
       try { loadAsks(await invoke('ask_saved_delete', { index })); status('Ask deleted.', 'ok'); } catch (e) { err(e); }
-    };
+    });
   });
 }
 
@@ -636,9 +674,9 @@ function oList(list) {
   document.querySelectorAll('[data-oi]').forEach(row => {
     const r = list.find(x => x.id === +row.dataset.oi);
     row.querySelector('[data-act=edit]').onclick = () => { oForm(r); $('oTitle').focus(); };
-    row.querySelector('[data-act=del]').onclick = async () => {
+    row.querySelector('[data-act=del]').onclick = e => confirmIn(e.currentTarget, 'Delete this reminder?', 'Delete', async () => {
       try { oList(await invoke('reminder_delete', { id: r.id })); if (editing === r.id) oForm(); status('Reminder deleted.', 'ok'); } catch (e) { err(e); }
-    };
+    });
   });
 }
 $('oAdd').onclick = async () => {
@@ -708,7 +746,7 @@ function ciList(list) {
     };
     row.querySelectorAll('.days button').forEach(b => b.onclick = () => { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); save(); });
     row.querySelectorAll('.ci-on, .ci-ask, .ci-at').forEach(el => el.onchange = save);
-    row.querySelector('.ci-del').onclick = async () => { try { ciList(await invoke('check_in_delete', { id })); status('Check-in deleted.', 'ok'); } catch (e) { err(e); } };
+    row.querySelector('.ci-del').onclick = e => confirmIn(e.currentTarget, 'Delete this check-in?', 'Delete', async () => { try { ciList(await invoke('check_in_delete', { id })); status('Check-in deleted.', 'ok'); } catch (e) { err(e); } });
   });
 }
 $('ciAdd').onclick = async () => {
@@ -727,7 +765,7 @@ async function loadStyle() {
     : '<div class="empty">Nothing yet. Each time you send something Gopu wrote, it counts here: unchanged, edited or replaced.</div>';
   $('rules').innerHTML = st.rules.length ? st.rules.map(r => `<div class="item" data-rid="${r.id}">
       <input type="checkbox" ${r.on ? 'checked' : ''} aria-label="On" style="accent-color:var(--accent)">
-      <div class="grow"><input type="text" value="${esc(r.rule)}" aria-label="Rule" style="border:0;background:transparent;padding:2px 0">
+      <div class="grow"><input type="text" class="rule" value="${esc(r.rule)}" aria-label="Rule">
         <div class="hint" style="margin:0">${r.scope ? esc(appName(r.scope)) : 'Everywhere'} · ${r.source === 'instruction' ? 'you said it' : 'learned from your edits'}${r.edited ? ' · edited by you' : ''}</div></div>
       <button class="plain" data-act="save">Save</button><button class="plain bad" data-act="del">Delete</button></div>`).join('')
     : '<div class="empty">No rules yet.</div>';
@@ -739,10 +777,10 @@ async function loadStyle() {
     };
     row.querySelector('[data-act=save]').onclick = save;
     on.onchange = save;
-    row.querySelector('[data-act=del]').onclick = async () => {
+    row.querySelector('[data-act=del]').onclick = e => confirmIn(e.currentTarget, 'Delete this rule?', 'Delete', async () => {
       try { await invoke('style_delete', { id }); status('Rule deleted.', 'ok'); } catch (e) { err(e); }
       loadStyle();
-    };
+    });
   });
 }
 
@@ -751,8 +789,8 @@ let people = [], personId = null;
 async function loadPeople() {
   try { people = await invoke('people_list'); } catch (e) { return err(e); }
   if (!people.some(p => p.id === personId)) personId = people[0]?.id ?? null;
-  $('plist').innerHTML = people.map(p => `<div class="res" tabindex="0" data-pid="${p.id}" style="${p.id === personId ? 'background:var(--hover)' : ''}">
-      <b>${esc(p.name)}</b><div class="hint" style="margin:0">${p.facts.length} ${p.facts.length === 1 ? 'fact' : 'facts'}${p.edited ? ' · edited by you' : ''}</div></div>`).join('');
+  $('plist').innerHTML = people.map(p => `<button type="button" class="res" data-pid="${p.id}" ${p.id === personId ? 'aria-current="true"' : ''}>
+      <b>${esc(p.name)}</b><div class="hint" style="margin:0">${p.facts.length} ${p.facts.length === 1 ? 'fact' : 'facts'}${p.edited ? ' · edited by you' : ''}</div></button>`).join('');
   document.querySelectorAll('[data-pid]').forEach(r => r.onclick = () => { personId = +r.dataset.pid; loadPeople(); });
   const p = people.find(x => x.id === personId);
   $('ppage').innerHTML = p ? `
@@ -778,12 +816,16 @@ async function loadPeople() {
     status(never ? `Gopu won't make a page for ${p.name} again.` : 'Page deleted.', 'ok');
     loadPeople();
   };
-  $('pDel').onclick = del(false);
-  $('pNever').onclick = del(true);
+  $('pDel').onclick = e => confirmIn(e.currentTarget, `Delete ${p.name}'s page, your edits too?`, 'Delete page', del(false));
+  $('pNever').onclick = e => confirmIn(e.currentTarget, `Delete this page and never make one for ${p.name} again?`, 'Never make one', del(true));
 }
 
 (async () => {
-  data = await invoke('settings_get');
+  try { data = await invoke('settings_get'); } catch (e) {
+    // nothing else can work without it: say why, offer a retry
+    document.querySelector('main').innerHTML = `<section class="page"><h1>Couldn't open settings</h1><p class="sub">${esc(e)}</p><button class="plain" onclick="location.reload()">Retry</button></section>`;
+    return;
+  }
   const saved = data.saved.provider || 'groq';
   $('providers').insertAdjacentHTML('beforeend', data.providers.map(p => `
     <label class="card"><input type="radio" name="provider" value="${p.id}" ${p.id === saved ? 'checked' : ''}>${p.name}
@@ -805,6 +847,7 @@ async function loadPeople() {
   $('offersOn').checked = !data.saved.offers_off;
   $('offersOn').onchange = async () => { try { await invoke('offers_set', { on: $('offersOn').checked }); status('Saved.', 'ok'); } catch (e) { err(e); } };
   document.querySelector(`input[name=anchor][value=${data.saved.ask_anchor === 'taskbar' ? 'taskbar' : 'edge'}]`).checked = true;
+  [$('gkey'), $('autostart'), ...document.querySelectorAll('input[name=anchor]')].forEach(el => el.onchange = saveKeys);
   showProvider(saved);
   koList(data.saved.key_off || []);
   invoke('memory_state').then(m => $('koApps').innerHTML = m.apps.map(a => `<option value="${esc(appName(a))}">`).join('')).catch(() => {});

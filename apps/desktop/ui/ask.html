@@ -4,9 +4,9 @@
 <html><head><meta charset="utf-8"><title>Ask Gopu</title>
 <style>
   :root{color-scheme:light dark;--card:#f9f9f9;--line:#e5e5e5;--edge:#dcdcdc;--field:#fff;--text:#1b1b1b;--sub:#616161;
-    --acc:#B2600B;--acc-fg:#fff;--ring:#E8891C;--you:#fbe9d6;--chip:#eee;--hover:#ececec}
+    --acc:#B2600B;--acc-fg:#fff;--ring:#E8891C;--you:#fbe9d6;--chip:#eee;--hover:#ececec;--bad:#c42b1c}
   @media (prefers-color-scheme:dark){:root{--card:#2b2b2b;--line:#3a3a3a;--edge:#454545;--field:#323232;--text:#f3f3f3;--sub:#a8a8a8;
-    --acc:#E8891C;--acc-fg:#1b1b1b;--you:#4a3218;--chip:#3a3a3a;--hover:#363636}}
+    --acc:#E8891C;--acc-fg:#1b1b1b;--you:#4a3218;--chip:#3a3a3a;--hover:#363636;--bad:#ff99a4}}
   html,body{margin:0;background:transparent;overflow:hidden;font:14px 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;color:var(--text)}
   #card{margin:10px 10px 12px;background:var(--card);border:1px solid var(--edge);border-radius:8px;box-shadow:0 6px 20px #0004}
   #thread{display:flex;flex-direction:column;gap:10px;padding:12px 14px 6px;overflow-y:auto;border-bottom:1px solid var(--line)}
@@ -19,6 +19,9 @@
   .src{display:inline-block;font-size:10px;line-height:14px;padding:0 5px;margin-left:2px;border-radius:7px;background:var(--chip);color:var(--sub);vertical-align:1px;cursor:pointer;border:0;font-family:inherit}
   .src:hover,.src:focus-visible{background:var(--ring);color:#fff;outline:none}
   .err{color:var(--sub);font-size:13px}
+  /* a failed ask or load: the cause in plain words, then Try again */
+  .errbox{border-left:3px solid var(--bad);padding:2px 0 2px 9px;font-size:13px}
+  .errbox .foot{margin-top:6px}
   .you{display:inline-block;font-size:10px;line-height:14px;padding:0 5px;margin-left:2px;border-radius:7px;background:var(--you);color:var(--acc);vertical-align:1px}
   .foot{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--sub);margin-top:2px}
   .foot button{font:inherit;border:1px solid var(--edge);border-radius:4px;padding:2px 10px;background:var(--field);color:var(--text)}
@@ -36,7 +39,7 @@
   .rem .rt{flex:1;min-width:0}
   .rem .rt b{display:block}
   .rem .rt span{color:var(--sub);font-size:12px}
-  .rem .rt span.miss{color:#c0392b}
+  .rem .rt span.miss{color:var(--bad)}
   .rem .rb{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
   #note .rb button.p{background:var(--acc);border-color:var(--acc);color:var(--acc-fg)}
   /* the snooze choices open inline under the buttons, so the card (and window) just grows */
@@ -60,7 +63,8 @@
   .hist-head{font-weight:600;font-size:13px;margin-bottom:4px;display:flex;align-items:baseline;gap:8px}
   .hist-head span{font-weight:400;font-size:11px;color:var(--sub)}
   .hist-item{display:flex;align-items:baseline;gap:10px;text-align:left;font:inherit;font-size:13px;color:var(--text);background:transparent;border:0;border-radius:6px;padding:6px 8px;cursor:pointer}
-  .hist-item:hover,.hist-item:focus-visible{background:var(--hover);outline:none}
+  .hist-item:hover{background:var(--hover)}
+  .hist-item:focus-visible{background:var(--hover);outline:2px solid var(--ring);outline-offset:-2px}
   .hist-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .hist-item small{color:var(--sub);white-space:nowrap}
   #chips button.saved{border-color:var(--ring);color:var(--acc);font-weight:600}
@@ -72,6 +76,7 @@
   #q::placeholder{color:var(--sub)}
   .ico{width:30px;height:30px;border:0;border-radius:6px;background:transparent;color:var(--sub);font-size:15px;display:grid;place-items:center;cursor:pointer}
   .ico:hover{background:var(--hover)}
+  .ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .ico[aria-pressed=true]{color:var(--acc);background:var(--you)}
   #send{width:30px;height:30px;border:0;border-radius:50%;background:var(--acc);color:var(--acc-fg);font-size:15px;cursor:pointer;flex:none}
   #send:disabled{opacity:.4;cursor:default}
@@ -93,9 +98,9 @@
       <path d="M32 32C32 42 31 50 37 53c4 2 8-1 7-5" fill="none" stroke="#2B170A" stroke-width="10" stroke-linecap="round"/>
       <path d="M32 32C32 42 31 50 37 53c4 2 8-1 7-5" fill="none" stroke="#E8891C" stroke-width="4" stroke-linecap="round"/></g></svg>
     <input id="q" type="text" placeholder="Ask about anything you've seen, or “remind me…”" aria-label="Ask Gopu" autocomplete="off" spellcheck="true">
-    <button class="ico" id="past" title="Past chats" aria-label="Past chats">🕘</button>
-    <button class="ico" id="new" title="New chat" aria-label="New chat">＋</button>
-    <button class="ico" id="pin" aria-pressed="false" title="Pin: keep it on screen">📌</button>
+    <button class="ico" id="past" title="Past chats" aria-label="Past chats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/><path d="M12 7.5V12l3 2"/></svg></button>
+    <button class="ico" id="new" title="New chat" aria-label="New chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ico" id="pin" aria-pressed="false" aria-label="Pin" title="Pin: keep it on screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></svg></button>
     <button id="send" title="Ask (Enter)" aria-label="Ask" disabled>↑</button>
   </div>
 </div>
@@ -161,8 +166,17 @@ function answer(out, text, sources, label) {
   out.innerHTML = render(text, sources) + `<div class="foot"><button class="copy">Copy</button><button class="keep">Save as ask</button><span style="flex:1"></span>${sources.length ? `From ${sources.length} ${sources.length === 1 ? 'window' : 'windows'}` : ''}</div>`;
   // copied as plain text, ready to paste
   const copy = out.querySelector('.copy');
-  copy.onclick = async () => { await navigator.clipboard.writeText(forPaste(text)); copy.textContent = 'Copied'; };
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(forPaste(text)); copy.textContent = 'Copied'; } catch (e) { copy.textContent = "Couldn't copy"; }
+    clearTimeout(copy.t); copy.t = setTimeout(() => copy.textContent = 'Copy', 2000);
+  };
   out.querySelector('.keep').onclick = () => saveForm(out, label);
+}
+
+// a failed ask or load: what happened in plain words, and Try again
+function failed(out, title, e, retry) {
+  out.innerHTML = `<div class="errbox"><b>${esc(title)}</b>${e ? `<div class="err">${esc(String(e))}</div>` : ''}<div class="foot"><button>Try again</button></div></div>`;
+  out.querySelector('button').onclick = retry;
 }
 
 const bubble = (question, label) => `<div class="q" title="${esc(label ? question : '')}">${esc(label || question)}</div>`;
@@ -174,7 +188,10 @@ async function pastChats() {
   chat = []; keep = []; chatId = null;
   $('q').placeholder = "Ask about anything you've seen, or “remind me…”";
   let list;
-  try { list = await invoke('ask_chats'); } catch (e) { list = []; }
+  try { list = await invoke('ask_chats'); } catch (e) {
+    $('thread').innerHTML = '<div class="hist"><div class="hist-head">Past chats<span>kept on this PC for 30 days</span></div><div></div></div>';
+    return failed($('thread').querySelector('.hist').lastElementChild, "Couldn't load your past chats.", e, pastChats);
+  }
   $('thread').innerHTML = `<div class="hist"><div class="hist-head">Past chats<span>kept on this PC for 30 days</span></div>`
     + (list.length ? list.map(c => `<button type="button" class="hist-item" data-chat="${c.chat}"><span>${esc(c.title)}</span><small>${esc(c.when)}${c.turns > 1 ? ` · ${c.turns} messages` : ''}</small></button>`).join('')
       : '<div class="err">No chats yet.</div>') + '</div>';
@@ -183,7 +200,10 @@ async function pastChats() {
 // A past chat, opened again to carry on
 async function openChat(id) {
   let turns;
-  try { turns = await invoke('ask_chat', { chat: id }); } catch (e) { return; }
+  try { turns = await invoke('ask_chat', { chat: id }); } catch (e) {
+    const box = document.createElement('div'); $('thread').append(box);
+    return failed(box, "Couldn't open that chat.", e, () => openChat(id));
+  }
   if (!turns.length) return pastChats();
   chat = turns.map(t => [t.question, t.answer]);
   chatId = id;
@@ -215,7 +235,8 @@ async function send(question, label) {
     if (a.chat) chatId = a.chat;
     answer(out, a.text, a.sources, label);
   } catch (e) {
-    out.innerHTML = `<div class="err">${esc(String(e))}</div>`;
+    // the message is already plain words from the app; Try again resends without retyping
+    failed(out, String(e), null, () => { out.previousElementSibling?.remove(); out.remove(); send(question, label); });
   }
   toEnd();
   busy = false; $('q').placeholder = 'Ask a follow-up…'; $('q').focus();
@@ -224,7 +245,10 @@ async function send(question, label) {
 // "remind me …": one model call reads it; the card shows what it read. Add saves it, Change opens the page form filled
 // in. It stays out of the chat sent with follow-ups.
 async function remindCard(out, question, d) {
-  if (!d) try { d = await invoke('ask_remind', { question }); } catch (e) { out.innerHTML = `<div class="err">${esc(String(e))}</div>`; return done(); }
+  if (!d) try { d = await invoke('ask_remind', { question }); } catch (e) {
+    failed(out, String(e), null, () => { out.previousElementSibling?.remove(); out.remove(); send(question); });
+    return done();
+  }
   const at = Math.floor(new Date(`${d.date}T${d.time}`).getTime() / 1000);
   out.innerHTML = `<div class="remcard">${HEAD}<div><b>${esc(d.title)}</b><span>${esc(clock(at))}${d.early ? ` · shows ${d.early} min early` : ''}</span>
     <div class="foot"><button class="p" data-r="add">Add</button><button data-r="change">Change</button><span class="r-msg"></span></div></div></div>`;
@@ -295,7 +319,17 @@ $('pin').onclick = async () => {
 // The note: reminders that are due (Snooze, Done) and the end-of-day report offer. Nothing is read or sent until a
 // button is clicked. Shown just for the note, the box is only this card; ignored, it folds back into the tab.
 const HEAD = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 18C10 12 1 18 2 30c1 10 9 14 18 10Z" fill="#E8891C" stroke="#2B170A" stroke-width="3.5" stroke-linejoin="round"/><path d="M44 18c10-6 19 0 18 12-1 10-9 14-18 10Z" fill="#E8891C" stroke="#2B170A" stroke-width="3.5" stroke-linejoin="round"/><circle cx="32" cy="28" r="17" fill="#E8891C" stroke="#2B170A" stroke-width="3.5"/><circle cx="25" cy="26" r="2.6" fill="#2B170A"/><circle cx="39" cy="26" r="2.6" fill="#2B170A"/><path d="M32 32C32 42 31 50 37 53c4 2 8-1 7-5" fill="none" stroke="#2B170A" stroke-width="10" stroke-linecap="round"/><path d="M32 32C32 42 31 50 37 53c4 2 8-1 7-5" fill="none" stroke="#E8891C" stroke-width="4" stroke-linecap="round"/></svg>`;
-let due = [], asks = [], offer = null, offerT = null, foldT = null;
+let due = [], asks = [], offer = null, offerT = null, foldT = null, offerLeft = 0, offerFrom = 0;
+// the "Remind you?" offer lasts 15 s, but the clock stops while the pointer or focus is on the note
+function offerClock() {
+  clearTimeout(offerT);
+  if (!offer || $('note').matches(':hover, :focus-within')) return;
+  offerFrom = Date.now();
+  offerT = setTimeout(() => { offer = null; drawNote(); }, offerLeft);
+}
+const offerHold = () => { if (offer && offerT) { clearTimeout(offerT); offerT = null; offerLeft = Math.max(3000, offerLeft - (Date.now() - offerFrom)); } };
+$('note').addEventListener('mouseenter', offerHold); $('note').addEventListener('focusin', offerHold);
+$('note').addEventListener('mouseleave', offerClock); $('note').addEventListener('focusout', offerClock);
 const clock = t => {
   const d = new Date(t * 1000), time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   return d.toDateString() === new Date().toDateString() ? time : d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + time;
@@ -336,7 +370,7 @@ async function note() {
   const n = await invoke('ask_note');
   due = n.due;
   asks = [...new Set([...asks, ...n.asks])];
-  if (n.offer) { offer = n.offer; clearTimeout(offerT); offerT = setTimeout(() => { offer = null; drawNote(); }, 15000); }
+  if (n.offer) { offer = n.offer; offerLeft = 15000; offerClock(); }
   drawNote();
   if (n.only && !$('note').hidden) {
     document.body.classList.add('noteonly');

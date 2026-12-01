@@ -51,7 +51,7 @@ const el=document.createElement('div');el.className='gopu hide';el.innerHTML=`<s
 Object.assign(el.style,{left:base+'px',top:TOP+'px',transformOrigin:`${O.x}px ${O.y}px`});
 const tk=document.createElement('div');tk.className='trk';
 tk.innerHTML=`<svg width="1" height="1" style="overflow:visible;position:absolute"><path class="to" fill="none" stroke="${C.o}" stroke-width="${17*s}" stroke-linecap="round"/><path class="ti" fill="none" stroke="${C.m}" stroke-width="${10*s}" stroke-linecap="round"/></svg>`;
-const bub=document.createElement('div');bub.className='bub';
+const bub=document.createElement('div');bub.className='bub';bub.setAttribute('role','status');bub.setAttribute('aria-live','polite');  // so Narrator reads Thinking, Done and the rest
 wrap.append(tk,el,bub);const q=c=>tk.querySelector(c);
 const g={st:'idle',cls:'',p:{x:0,lift:-10,rot:0,sx:1,sy:1},t:{x:0,lift:-10,rot:0,sx:1,sy:1},tip:null,v:{x:0,y:0},
   say(html,dots){bub.innerHTML=html?html+(dots?'<span class="dots"><i></i><i></i><i></i></span>':''):'';bub.classList.toggle('on',!!html)},
