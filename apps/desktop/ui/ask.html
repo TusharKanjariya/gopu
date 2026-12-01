@@ -77,9 +77,9 @@
   <div id="bar">
     <svg viewBox="78 32 112 112" id="grip" aria-hidden="true"><g pointer-events="none"><circle cx="138" cy="72" r="34" fill="#E8891C" stroke="#2B170A" stroke-width="4"/><path d="M164 88C178 96 178 118 172 130" fill="none" stroke="#2B170A" stroke-width="17" stroke-linecap="round"/><path d="M164 88C178 96 178 118 172 130" fill="none" stroke="#E8891C" stroke-width="10" stroke-linecap="round"/><g transform="rotate(-12 110 76)"><ellipse cx="110" cy="76" rx="19" ry="25" fill="#E8891C" stroke="#2B170A" stroke-width="4"/><ellipse cx="108" cy="78" rx="11" ry="15" fill="#F06A5E" opacity=".5"/></g><circle cx="153" cy="64" r="4.5" fill="#2B170A"/><circle cx="151.5" cy="62.4" r="1.6" fill="#fff"/><ellipse cx="158" cy="84" rx="6" ry="4" fill="#F06A5E" opacity=".75"/></g></svg>
     <input id="q" type="text" placeholder="Ask anything, or “remind me…”" aria-label="Ask Gopu" autocomplete="off" spellcheck="true">
-    <button class="ico" id="past" title="Past chats" aria-label="Past chats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/><path d="M12 7.5V12l3 2"/></svg></button>
-    <button class="ico" id="new" title="New chat" aria-label="New chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button class="ico" id="pin" aria-pressed="false" aria-label="Pin" title="Pin: keep it on screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></svg></button>
+    <button class="ico" id="past" title="Past chats (Ctrl+H)" aria-label="Past chats" aria-keyshortcuts="Control+H"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/><path d="M12 7.5V12l3 2"/></svg></button>
+    <button class="ico" id="new" title="New chat (Ctrl+N)" aria-label="New chat" aria-keyshortcuts="Control+N"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ico" id="pin" aria-pressed="false" aria-label="Pin" aria-keyshortcuts="Control+P" title="Pin: keep it on screen (Ctrl+P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></svg></button>
     <button id="send" title="Ask (Enter)" aria-label="Ask" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></button>
   </div>
 </div>
@@ -291,6 +291,12 @@ $('q').addEventListener('input', () => $('send').disabled = busy || !$('q').valu
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send($('q').value); } });
 $('send').onclick = () => send($('q').value);
 $('grip').addEventListener('mousedown', e => { if (e.button === 0) invoke('ask_drag'); });
+// Ctrl+N new chat, Ctrl+H past chats, Ctrl+P pin (the webview's own print and history keys do nothing here)
+document.addEventListener('keydown', e => {
+  if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
+  const b = { n: 'new', h: 'past', p: 'pin' }[e.key.toLowerCase()];
+  if (b) { e.preventDefault(); $(b).click(); }
+});
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const form = document.querySelector('.saveask'); // Esc closes the Save form first, then the box
@@ -301,7 +307,7 @@ $('pin').onclick = async () => {
   const on = $('pin').getAttribute('aria-pressed') !== 'true';
   await invoke('ask_pin', { on });
   $('pin').setAttribute('aria-pressed', on);
-  $('pin').title = on ? 'Pinned: stays on screen. Click to unpin' : 'Pin: keep it on screen';
+  $('pin').title = on ? 'Pinned: stays on screen. Click to unpin (Ctrl+P)' : 'Pin: keep it on screen (Ctrl+P)';
 };
 
 // a time: just the clock today, else with the day

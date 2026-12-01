@@ -6,28 +6,30 @@
 <style>
   :root{--tab:#2B170A;--tab-hover:#3d2210;--glass:rgba(255,248,240,.62);--glass-edge:rgba(43,23,10,.45);--ring:#E8891C}
   @media (prefers-color-scheme:dark){:root{--glass:rgba(43,30,20,.62);--glass-edge:rgba(255,220,180,.45)}
-    #shape{stroke:rgba(255,220,180,.4);stroke-width:1}}
+    #ring{stroke:rgba(255,220,180,.4);stroke-width:1}}
   html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;cursor:pointer}
   #svg{display:block;width:100%;height:100%;overflow:visible}
   #shape{fill:var(--tab);transition:d .42s cubic-bezier(.3,1.6,.5,1)}
+  #ring{fill:none;stroke:none;stroke-linecap:round;stroke-linejoin:round;transition:d .42s cubic-bezier(.3,1.6,.5,1)}
   body:hover:not(.float) #shape{fill:var(--tab-hover)}
-  body.float #shape{fill:var(--glass);stroke:var(--glass-edge);stroke-width:1;transition:none}
+  body.float #shape{fill:var(--glass);transition:none}
+  body.float #ring{stroke:var(--glass-edge);stroke-width:1;transition:none}
   #body{transition:transform .12s ease-out}
   /* the glue: squashed into the edge, then a springy settle */
   body.stick #body{animation:stick .5s cubic-bezier(.3,1.5,.5,1)}
   @keyframes stick{0%{transform:scale(var(--sx0),var(--sy0))}55%{transform:scale(var(--sx1),var(--sy1))}100%{transform:none}}
   /* thinking: a saffron ring breathes around the tab */
-  body.thinking #shape{stroke:var(--ring);stroke-width:2;animation:breathe 1.2s ease-in-out infinite}
+  body.thinking #ring{stroke:var(--ring);stroke-width:2;animation:breathe 1.2s ease-in-out infinite}
   @keyframes breathe{50%{stroke-width:3.5;stroke-opacity:.55}}
   /* a reminder is waiting: a steady ring until Done */
-  body.due #shape{stroke:var(--ring);stroke-width:2.5}
+  body.due #ring{stroke:var(--ring);stroke-width:2.5}
   #head{transform-box:fill-box;transform-origin:50% 100%}
   body.hop #head{animation:hop .45s ease-out}
   @keyframes hop{30%{transform:translateY(-4px)}60%{transform:translateY(0) scaleY(.9)}}
-  @media (prefers-reduced-motion:reduce){#shape{transition:none}body.stick #body,body.thinking #shape,body.hop #head{animation:none}}
+  @media (prefers-reduced-motion:reduce){#shape,#ring{transition:none}body.stick #body,body.thinking #ring,body.hop #head{animation:none}}
 </style></head><body>
 <svg id="svg" aria-hidden="true">
-  <g id="body"><path id="shape"/>
+  <g id="body"><path id="shape"/><path id="ring"/>
     <g id="head"><svg id="face" viewBox="78 32 112 112" width="22" height="22"><circle cx="138" cy="72" r="34" fill="#E8891C" stroke="#2B170A" stroke-width="4"/><path d="M164 88C178 96 178 118 172 130" fill="none" stroke="#2B170A" stroke-width="17" stroke-linecap="round"/><path d="M164 88C178 96 178 118 172 130" fill="none" stroke="#E8891C" stroke-width="10" stroke-linecap="round"/><g transform="rotate(-12 110 76)"><ellipse cx="110" cy="76" rx="19" ry="25" fill="#E8891C" stroke="#2B170A" stroke-width="4"/><ellipse cx="108" cy="78" rx="11" ry="15" fill="#F06A5E" opacity=".5"/></g><circle cx="153" cy="64" r="4.5" fill="#2B170A"/><circle cx="151.5" cy="62.4" r="1.6" fill="#fff"/><ellipse cx="158" cy="84" rx="6" ry="4" fill="#F06A5E" opacity=".75"/></svg></g>
   </g>
 </svg>
@@ -63,24 +65,21 @@ window.anchor = {
     $('face').setAttribute('y', h / 2 - 11 + inset[1]);
     $('body').style.transform = '';
     $('body').style.transformOrigin = ORIGIN[edge];
-    const shape = $('shape');
-    if (float) { shape.style.d = ''; shape.setAttribute('d', CAPSULE); return; }
-    shape.removeAttribute('d');
+    const shape = $('shape'), ring = $('ring');
+    if (float) { for (const el of [shape, ring]) { el.style.d = ''; el.setAttribute('d', CAPSULE); } return; }
+    for (const el of [shape, ring]) el.removeAttribute('d');
+    // both paths at once: the tab (closed) and its outline (open where it meets the screen edge)
+    const set = (f, d) => { shape.style.d = `path("${tabPath(edge, f, d)}")`; ring.style.d = `path("${tabPath(edge, f, d).replace(/ Z$/, '')}")`; };
+    const snap = (f, d) => { for (const el of [shape, ring]) el.style.transition = 'none'; set(f, d); void shape.getBoundingClientRect(); for (const el of [shape, ring]) el.style.transition = ''; };
     if (!stick) {
       // a plain move (start-up, another screen): no morph from the old shape
-      shape.style.transition = 'none';
-      shape.style.d = `path("${tabPath(edge, 8, DEPTH)}")`;
-      void shape.getBoundingClientRect();
-      shape.style.transition = '';
+      snap(8, DEPTH);
       return;
     }
     // the glue: touch the edge narrow, then flow into it and spring into place
     document.body.style.cssText = side ? '--sx0:.55;--sy0:1.08;--sx1:1.12;--sy1:.97' : '--sx0:1.08;--sy0:.55;--sx1:.97;--sy1:1.12';
-    shape.style.transition = 'none';
-    shape.style.d = `path("${tabPath(edge, 0, 20)}")`;
-    void shape.getBoundingClientRect();
-    shape.style.transition = '';
-    shape.style.d = `path("${tabPath(edge, 8, DEPTH)}")`;
+    snap(0, 20);
+    set(8, DEPTH);
     document.body.classList.add('stick');
     setTimeout(() => document.body.classList.remove('stick'), 520);
   },
