@@ -64,14 +64,18 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("above") {
         let hn = OnScreenContext { app: "chrome.exe".into(), window_title: "Why is CORS so annoying? | Hacker News".into(), before: "dev42 2 hours ago\nCORS is security theatre. Every API should just be HTTPS and send proper auth headers.\nreply".into(), after: "add comment".into(), ..ctx.clone() };
         let text = "I totally agree, HTTPS should be the default for any API. CORS feels like a band-aid that complicates legitimate cross-origin requests. In practice I've been moving toward token-based auth with proper server-side headers to avoid CORS workarounds. Have you tried using reverse-proxy solutions to sidestep CORS altogether?\nMake above paragraph sorter.\n";
+        // a length in words ("around 250 words") is a target, not a hint (2026-12-01)
+        let words = "Every few days I scroll past \"AI is replacing jobs\" headlines, but I dug deeper and listed 19 new roles that emerged after ChatGPT launched in Nov 2022, like Prompt Engineer and AI Ethics Auditor. These jobs blend technical skill, domain knowledge, and an eye for machine intent. The takeaway: upskill and target these niche roles instead of fearing AI.
+Write in shorter way around 250 words.
+";
         let q = "Question: why do browsers enforce CORS at all?
 Answer:
 "; // the usual at-caret case: still only adds below
-        for (name, text, before) in [("caret on the new line", text, Some(text)), ("no caret", text, None), ("Answer: line", q, Some(q))] {
+        for (name, text, before) in [("caret on the new line", text, Some(text)), ("no caret", text, None), ("Answer: line", q, Some(q)), ("word count", words, None), ("word count, caret on a new line", words, Some(words))] {
             let f = Field { text: text.into(), before_caret: before.map(Into::into), ..Default::default() };
             std::thread::sleep(std::time::Duration::from_secs(12)); // the free tier's per-minute limit
             match assist::run(&llm, &f, &hn, &me, None) {
-                Ok(o) => println!("[{name}] -> {:?} replaces={}\n  {}\n", o.case, o.replaces_draft(), o.text.replace('\n', "\n  ")),
+                Ok(o) => println!("[{name}] -> {:?} replaces={} words={}\n  {}\n", o.case, o.replaces_draft(), o.text.split_whitespace().count(), o.text.replace('\n', "\n  ")),
                 Err(e) => println!("[{name}] ERROR: {e}\n"),
             }
         }
