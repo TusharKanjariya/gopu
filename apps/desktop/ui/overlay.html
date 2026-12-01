@@ -6,7 +6,7 @@
   html,body{margin:0;background:transparent;overflow:hidden;user-select:none;font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif}
   #wrap{position:absolute;left:0;right:0;top:70px;height:0}
   /* Gopu's speech bubble: the only status UI */
-  .bub{position:absolute;z-index:5;white-space:nowrap;background:#fff;border:1px solid #e6d5bf;border-radius:10px 10px 10px 3px;box-shadow:0 3px 10px #0000000f;
+  .bub{position:absolute;z-index:5;width:max-content;max-width:calc(100vw - 8px);background:#fff;border:1px solid #e6d5bf;border-radius:10px 10px 10px 3px;box-shadow:0 3px 10px #0000000f;
     padding:3px 9px;font-size:12px;color:#493527;opacity:0;transform:translateY(4px) scale(.92);transform-origin:0 100%;transition:opacity .18s cubic-bezier(.2,.8,.2,1),transform .22s cubic-bezier(.25,1.4,.45,1)}
   .bub.on{opacity:1;transform:none}.bub b{color:#B2600B;font-weight:600}
   /* on a dark field the bubble goes dark too; the saffron stays the brand mark */
@@ -72,7 +72,8 @@ const tick=t=>{const p=g.p,k=RM?1:.2,step=10;   // 10px/frame keeps pace with te
   const R=g.root(),Tp=g.tip;
   const d=`M${R.x.toFixed(1)} ${R.y.toFixed(1)}C${(R.x+5).toFixed(1)} ${(R.y+4).toFixed(1)} ${(Tp.x+1).toFixed(1)} ${(Tp.y-6).toFixed(1)} ${Tp.x.toFixed(1)} ${Tp.y.toFixed(1)}`;
   const vis=g.st==='idle'?'none':'';q('.to').style.display=q('.ti').style.display=vis;q('.to').setAttribute('d',d);q('.ti').setAttribute('d',d);
-  bub.style.left=(R.x-6).toFixed(1)+'px';bub.style.bottom=(3-(R.y-66*s)).toFixed(1)+'px';   // just above-right of the head
+  bub.style.left=Math.max(4,Math.min(R.x-6,innerWidth-bub.offsetWidth-4)).toFixed(1)+'px';  // inside the window, so no message is cut off
+  bub.style.bottom=(3-(R.y-66*s)).toFixed(1)+'px';   // just above-right of the head
   requestAnimationFrame(tick)};
 requestAnimationFrame(tick);
 // one happy hop: crouch, spring ~10px with ears up, land with a squash, settle

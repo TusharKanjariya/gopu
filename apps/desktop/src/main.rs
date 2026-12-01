@@ -496,7 +496,7 @@ struct Stage<'a> {
 impl<'a> Stage<'a> {
     const LINE_Y: f64 = 70.0;
     const HEIGHT: f64 = 100.0;
-    const PAD: f64 = 90.0; // room for the bubble and the walk past the field's ends
+    const PAD: f64 = 160.0; // room for the bubble and the walk past the field's ends (the window is click-through)
 
     fn place(window: &'a WebviewWindow, field: &Field) -> Self {
         let scale = window.scale_factor().unwrap_or(1.0);

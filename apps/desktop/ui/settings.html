@@ -9,6 +9,11 @@
   html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif}
   ::selection{background:#FFD29A;color:#1b1b1b}
   input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
+  ::placeholder{color:var(--sub);opacity:1}
+  /* controls without their own focus style get the saffron ring too */
+  input[type=checkbox]:focus-visible,input[type=radio]:focus-visible,input[type=date]:focus-visible,input[type=time]:focus-visible,.days button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .card input:focus-visible{outline:none}
+  .item input[type=checkbox]{width:18px;height:18px;margin:3px;flex:none}
   body{display:flex}
   nav{width:200px;padding:16px 8px;display:flex;flex-direction:column;gap:2px}
   nav button{all:unset;position:relative;padding:9px 14px;border-radius:5px;cursor:default}
@@ -52,7 +57,7 @@
   label.check input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
   button.plain{font:inherit;border-radius:4px;padding:6px 14px;border:1px solid var(--fline);background:var(--field);color:var(--text)}
   button.plain:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
-  #status{font-size:13px}#status:empty{display:none}#status.ok{color:var(--ok)}#status.bad{color:var(--bad)}
+  #status{font-size:14px}#status:empty{display:none}#status.ok{color:var(--ok)}#status.bad{color:var(--bad)}
   [hidden]{display:none!important}
   /* memory pages (Search, Privacy) */
   nav .grp{font-size:12px;color:var(--sub);padding:12px 14px 2px}
@@ -62,11 +67,11 @@
   .res:hover,.res:focus-visible{background:var(--hover)}
   .res .top{display:flex;gap:8px;align-items:baseline}
   .res .ttl{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .res .snip{color:var(--sub);font-size:13px;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-  .app{width:18px;height:18px;border-radius:4px;display:inline-grid;place-items:center;font-size:10px;font-weight:700;color:#fff;flex:none;align-self:center}
-  mark{background:#ffe0b0;color:inherit;border-radius:2px}
+  .res .snip{color:var(--sub);margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .app{width:20px;height:20px;border-radius:4px;display:inline-grid;place-items:center;font-size:12px;font-weight:600;color:var(--text);background:var(--hover);flex:none;align-self:center}
+  mark{background:#ffe0b0;color:var(--text);border-radius:2px}
   @media (prefers-color-scheme:dark){mark{background:#6b4413}}
-  .full{white-space:pre-wrap;line-height:1.5;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:12px;max-height:300px;overflow:auto;margin-top:10px}
+  .full{white-space:pre-wrap;line-height:1.5;border:1px solid var(--line);border-radius:6px;padding:12px;max-height:300px;overflow:auto;margin-top:10px}
   .acts{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}.grow{flex:1}
   .box{border:1px solid var(--line);border-radius:6px;padding:12px 14px}
   .line1{display:flex;gap:8px;align-items:center}
@@ -301,7 +306,17 @@ function showPage(id) {
   if (id === 'privacy') loadMcp();
   if (id === 'about') loadUpdate(data && !data.saved.updates_off);
 }
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => showPage(b.dataset.page));
+let leaving = null;
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  const to = b.dataset.page;
+  if (!$('model').hidden && to !== 'model' && dirty() && leaving !== to) {
+    leaving = to;
+    return status('Your model changes aren\'t saved. Save them, or click again to leave without them.', 'bad');
+  }
+  if (leaving === to && dirty()) { document.querySelector(`input[name=provider][value="${data.saved.provider || 'groq'}"]`).checked = true; showProvider(data.saved.provider || 'groq'); }
+  leaving = null;
+  showPage(to);
+});
 
 // Updates (About page): opening the page checks, unless daily checks are off; "Check now" always does
 async function loadUpdate(check) {
@@ -360,6 +375,13 @@ function collect() {
     key: $('key').value.trim() || null, // blank keeps the saved key
   };
 }
+
+function dirty() {
+  const id = current(), p = preset(id), mine = (data.saved.provider || 'groq') === id;
+  return !mine || !!$('key').value.trim() || $('modelName').value.trim() !== ((mine && data.saved.model) || p.model || '')
+    || (id === 'custom' && $('url').value.trim() !== (data.saved.base_url || ''));
+}
+const markDirty = () => { leaving = null; if (dirty()) status('Unsaved changes. Test, then Save to use them.'); else status(''); };
 
 function problem({ saved, key }) {
   const p = preset(saved.provider);
@@ -465,10 +487,7 @@ const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const appName = a => a.replace(/\.exe$/i, '');
 const marked = s => esc(s).replace(/\x01/g, '<mark>').replace(/\x02/g, '</mark>');
 const KEEP = { 7: '1 week', 30: '1 month', 90: '3 months', 0: 'forever' };
-function badge(app) {
-  let h = 0; for (const c of app) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return `<span class="app" style="background:hsl(${h} 55% 42%)">${esc(appName(app)[0] || '?').toUpperCase()}</span>`;
-}
+const badge = app => `<span class="app" aria-hidden="true">${esc(appName(app)[0] || '?').toUpperCase()}</span>`;
 function when(t) {
   const d = new Date(t * 1000), now = new Date(), y = new Date(now - 864e5);
   const hm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -634,6 +653,7 @@ async function openCapture(id) {
 function confirmIn(b, question, yes, run) {
   const s = document.createElement('span');
   s.className = 'line1';
+  s.style.flexBasis = '100%';
   s.innerHTML = `<span class="hint" style="margin:0">${esc(question)}</span><button class="plain">Cancel</button><button class="plain bad">${esc(yes)}</button>`;
   b.replaceWith(s);
   const [no, ok] = s.querySelectorAll('button');
@@ -843,7 +863,11 @@ async function loadPeople() {
   $('providers').insertAdjacentHTML('beforeend', data.providers.map(p => `
     <label class="card"><input type="radio" name="provider" value="${p.id}" ${p.id === saved ? 'checked' : ''}>${p.name}
     <small>${{ groq: 'Free tier, fast', ollama: 'Local, private', custom: 'Your own server', openrouter: 'Many models' }[p.id] || 'Your key'}</small></label>`).join(''));
-  document.querySelectorAll('input[name=provider]').forEach(r => r.onchange = () => showProvider(r.value));
+  document.querySelectorAll('input[name=provider]').forEach(r => r.onchange = () => { showProvider(r.value); markDirty(); });
+  ['key', 'modelName', 'url'].forEach(id => $(id).addEventListener('input', markDirty));
+  // these two save at once, like every other page
+  $('useMemory').onchange = () => savePart({ recall_off: !$('useMemory').checked });
+  $('reasoning').onchange = () => savePart({ reasoning: $('reasoning').value });
   $('reasoning').value = data.saved.reasoning || 'medium';
   $('name').value = data.saved.user_name || '';
   $('about').value = data.saved.about || '';

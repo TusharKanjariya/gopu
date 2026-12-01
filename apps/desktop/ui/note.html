@@ -4,7 +4,7 @@
      into the tab, which keeps glowing while a reminder is due; a click on the tab shows it again. -->
 <html lang="en"><head><meta charset="utf-8"><title>Gopu reminder</title>
 <style>
-  :root{color-scheme:light dark;--card:#f9f9f9;--line:#e5e5e5;--fline:#d1d1d1;--field:#fff;--text:#1b1b1b;--sub:#616161;--hover:#ececec;
+  :root{color-scheme:light dark;--card:#fff;--line:#e5e5e5;--fline:#d1d1d1;--field:#fff;--text:#1b1b1b;--sub:#616161;--hover:#eaeaea;
     --accent:#B2600B;--ring:#B2600B;--bad:#c42b1c}
   @media (prefers-color-scheme:dark){:root{--card:#2b2b2b;--line:#3a3a3a;--fline:#4a4a4a;--field:#2f2f2f;--text:#f3f3f3;--sub:#a8a8a8;--hover:#333;
     --accent:#E8891C;--ring:#E8891C;--bad:#ff99a4}}
@@ -24,11 +24,11 @@
   button:hover{background:var(--hover)}
   button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
   button.link{border:0;background:none;padding:0;min-height:0;color:var(--accent);text-decoration:underline;text-underline-offset:2px}
-  .snz{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap}.snz[hidden]{display:none}
+  .snz{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.snz[hidden],.bb[hidden]{display:none}
   .more{font-size:12px;color:var(--sub);margin-top:10px;padding-top:8px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:baseline}
   .more span{flex:1;min-width:0}.more b{display:inline;color:var(--text)}
   .rest{display:flex;flex-direction:column;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
-  .n{flex-wrap:wrap}.foot{flex-basis:100%;display:flex;justify-content:flex-end;margin-top:-2px}
+  .n.foot{padding:6px 12px;justify-content:flex-end;animation:none}
   .err{font-size:12px;color:var(--bad);margin-top:6px}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   @media (prefers-reduced-motion:reduce){.n{animation:none}}
@@ -67,14 +67,23 @@ function snoozes(r) {
 // one reminder: title, when, and its buttons
 const reminder = r => `<div data-id="${r.id}"><b>${esc(r.title)}</b>${when(r)}
   <div class="bb">${r.missed ? `<button type="button" data-act="later" data-until="${Math.floor(Date.now() / 1000) + 3600}">Remind in 1 h</button>`
-    : `<button type="button" data-act="menu" aria-expanded="false">Snooze ▾</button>`}<button type="button" data-act="prep">Prep me</button><button type="button" data-act="done">Done</button>
-    ${r.missed ? '' : `<div class="snz" hidden>${snoozes(r).map(([l, u]) => `<button type="button" data-act="later" data-until="${u}">${l}</button>`).join('')}</div>`}</div></div>`;
+    : `<button type="button" data-act="menu" aria-expanded="false">Snooze ▾</button>`}<button type="button" data-act="prep">Prep me</button><button type="button" data-act="done">Done</button></div>
+  ${r.missed ? '' : `<div class="snz" hidden>${snoozes(r).map(([l, u]) => `<button type="button" data-act="later" data-until="${u}">${l}</button>`).join('')}<button type="button" data-act="unmenu">Back</button></div>`}
+  <div class="err" hidden></div></div>`;
+// the snooze choices take the row's place, and the row comes back (focus on Snooze)
+function menu(row, show) {
+  row.querySelector('.bb').hidden = show;
+  row.querySelector('.snz').hidden = !show;
+  row.querySelector('[data-act=menu]').setAttribute('aria-expanded', show);
+  (show ? row.querySelector('.snz button') : row.querySelector('[data-act=menu]')).focus();
+  fit();
+}
 
 function draw() {
   const cards = [];
   // due reminders fold into one card: the first, then "+N more" until Show
   if (due.length) {
-    const [first, ...rest] = due;
+    const [first, ...rest] = [...due].sort((a, b) => b.missed - a.missed || a.at - b.at);
     cards.push(`<div class="n">${HEAD}<div class="t">${reminder(first)}
       ${rest.length ? (open ? `<div class="rest">${rest.map(reminder).join('')}</div>`
         : `<div class="more"><span>+${rest.length} more: ${rest.map(r => `${r.missed ? '<b>Missed</b> · ' : ''}${esc(r.title)}`).join(', ')}</span><button type="button" class="link" data-act="open">Show</button></div>`) : ''}</div></div>`);
@@ -90,9 +99,9 @@ function draw() {
     if (saved.some(a => a.name === name)) cards.push(`<div class="n small">${HEAD}<div class="t"><b>Time for ★ ${esc(name)}</b></div>
       <div class="bb"><button type="button" data-act="eod" data-name="${esc(name)}">Run it</button><button type="button" data-act="noeod" data-name="${esc(name)}">Not now</button></div></div>`);
   }
-  $('stack').innerHTML = cards.join('');
   // the way to the box while a note is up (the tab click shows the note)
-  $('stack').lastElementChild?.insertAdjacentHTML('beforeend', '<div class="foot"><button type="button" class="link" data-act="ask">Open Ask Gopu</button></div>');
+  if (cards.length) cards.push('<div class="n foot"><button type="button" class="link" data-act="ask">Open Ask Gopu</button></div>');
+  $('stack').innerHTML = cards.join('');
   fit();
 }
 
@@ -122,7 +131,7 @@ $('stack').addEventListener('click', async e => {
     const r = due.find(x => x.id === id);
     return invoke('note_ask', { question: `Prep me for "${r.title}": what do I know about it, what was said last, and anything I promised?`, label: 'Prep: ' + r.title });
   }
-  if (act === 'menu') { const m = b.parentElement.querySelector('.snz'); m.toggleAttribute('hidden'); return b.setAttribute('aria-expanded', !m.hidden); }
+  if (act === 'menu' || act === 'unmenu') return menu(b.closest('[data-id]'), act === 'menu');
   if (act === 'offer-add') {
     try { await invoke('reminder_save', { id: null, title: offer.title, at: +b.dataset.at, early: offer.early }); }
     catch (err) { const m = $('offerErr'); m.textContent = String(err); m.hidden = false; return fit(); }
@@ -131,7 +140,12 @@ $('stack').addEventListener('click', async e => {
   try {
     if (act === 'done') await invoke('reminder_done', { id });
     if (act === 'later') await invoke('reminder_snooze', { id, until: +b.dataset.until });
-  } catch (err) { return say(`Couldn't do that: ${err}`); }
+  } catch (err) {
+    // said in the card for everyone, and to Narrator
+    const m = b.closest('[data-id]').querySelector('.err');
+    m.textContent = `Couldn't do that: ${err}`; m.hidden = false; fit();
+    return say(m.textContent);
+  }
   if (act === 'done' || act === 'later') due = due.filter(r => r.id !== id);
   if (act === 'eod') { const a = saved.find(x => x.name === b.dataset.name); asks = asks.filter(x => x !== a.name); invoke('note_ask', { question: a.text, label: '★ ' + a.name }); }
   if (act === 'noeod') asks = asks.filter(x => x !== b.dataset.name);
@@ -139,9 +153,8 @@ $('stack').addEventListener('click', async e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  const menu = document.querySelector('.snz:not([hidden])');
-  if (menu) { menu.hidden = true; menu.parentElement.querySelector('[data-act=menu]')?.setAttribute('aria-expanded', false); fit(); }
-  else invoke('note_close');
+  const shown = document.querySelector('.snz:not([hidden])');
+  if (shown) menu(shown.closest('[data-id]'), false); else invoke('note_close');
 });
 // Narrator hears what came in, once
 const say = text => { $('say').textContent = ''; setTimeout(() => $('say').textContent = text, 50); };
