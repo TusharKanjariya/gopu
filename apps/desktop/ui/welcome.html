@@ -136,7 +136,7 @@ function name() {
 function about() {
   step = 3;
   say(`<p>Tell me a little about you: your work, who you usually write to.</p>
-    <textarea id="about" maxlength="2000" placeholder="I'm a developer at a small agency. I mostly write to clients and my team.">${esc(data.saved.about || '')}</textarea>
+    <textarea id="about" maxlength="2000" aria-label="About you" placeholder="I'm a developer at a small agency. I mostly write to clients and my team.">${esc(data.saved.about || '')}</textarea>
     <p class="fine">${PRIVATE}</p>
     <div class="acts"><span id="msg" class="left"></span><button class="s" id="skip">Skip</button><button class="b" id="next">Next</button></div>`);
   $('skip').onclick = () => memory();

@@ -109,6 +109,11 @@ const invoke = window.__TAURI__.core.invoke;
 const $ = id => document.getElementById(id);
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let busy = false;
+// while an answer is coming, Try again waits (send() would refuse, and the question would vanish)
+function setBusy(v) {
+  busy = v;
+  document.querySelectorAll('.errbox .foot button').forEach(b => b.disabled = v);
+}
 // the chat: [question, answer] pairs sent with each follow-up, the captures the last answer used, and its kept id
 let chat = [], keep = [], chatId = null;
 // the ★ buttons: { name, text }
@@ -175,8 +180,8 @@ function answer(out, text, sources, label) {
 
 // a failed ask or load: what happened in plain words, and Try again
 function failed(out, title, e, retry) {
-  out.innerHTML = `<div class="errbox"><b>${esc(title)}</b>${e ? `<div class="err">${esc(String(e))}</div>` : ''}<div class="foot"><button>Try again</button></div></div>`;
-  out.querySelector('button').onclick = retry;
+  out.innerHTML = `<div class="errbox"><b>${esc(title)}</b>${e ? `<div class="err">${esc(String(e))}</div>` : ''}<div class="foot"><button ${busy ? 'disabled' : ''}>Try again</button></div></div>`;
+  out.querySelector('button').onclick = () => { if (!busy) retry(); };
 }
 
 const bubble = (question, label) => `<div class="q" title="${esc(label ? question : '')}">${esc(label || question)}</div>`;
@@ -219,7 +224,7 @@ async function openChat(id) {
 async function send(question, label) {
   question = question.trim();
   if (!question || busy) return;
-  busy = true; $('send').disabled = true; $('q').value = '';
+  setBusy(true); $('send').disabled = true; $('q').value = '';
   // the new turn goes under the earlier ones; only the latest answer keeps its Copy button
   $('thread').querySelectorAll('.foot').forEach(f => f.remove());
   $('thread').querySelector('.hist')?.remove(); // asking from the past-chats list starts a new chat
@@ -239,7 +244,7 @@ async function send(question, label) {
     failed(out, String(e), null, () => { out.previousElementSibling?.remove(); out.remove(); send(question, label); });
   }
   toEnd();
-  busy = false; $('q').placeholder = 'Ask a follow-up…'; $('q').focus();
+  setBusy(false); $('q').placeholder = 'Ask a follow-up…'; $('q').focus();
 }
 
 // "remind me …": one model call reads it; the card shows what it read. Add saves it, Change opens the page form filled
@@ -261,7 +266,7 @@ async function remindCard(out, question, d) {
   };
   out.querySelector('[data-r=change]').onclick = () => invoke('ask_open_settings', { route: 'reminders:' + encodeURIComponent(JSON.stringify(d)) });
   done();
-  function done() { toEnd(); busy = false; $('q').focus(); }
+  function done() { toEnd(); setBusy(false); $('q').focus(); }
 }
 
 // "Save as ask": a name and the request, filled in from this chat (its questions, follow-ups included) and editable

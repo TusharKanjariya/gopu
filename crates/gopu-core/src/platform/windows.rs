@@ -1221,6 +1221,18 @@ pub fn show_quietly(hwnd: *mut core::ffi::c_void) {
     }
 }
 
+/// Screen readers say `text` now, though `hwnd` never takes focus (a UIA notification raised on the window).
+/// Each new one replaces any still waiting, so a quick "Thinking", "Done" doesn't queue up.
+pub fn announce(hwnd: *mut core::ffi::c_void, text: &str) {
+    use windows::core::BSTR;
+    unsafe {
+        if let Ok(p) = UiaHostProviderFromHwnd(HWND(hwnd)) {
+            let _ = UiaRaiseNotificationEvent(&p, NotificationKind_Other, NotificationProcessing_ImportantMostRecent,
+                &BSTR::from(text), &BSTR::from("gopu-status"));
+        }
+    }
+}
+
 /// The left mouse button is held down right now (a drag is still going).
 pub fn mouse_down() -> bool {
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};

@@ -10,7 +10,8 @@
   body{display:flex}
   nav{width:200px;padding:16px 8px;display:flex;flex-direction:column;gap:2px}
   nav button{all:unset;position:relative;padding:9px 14px;border-radius:5px;cursor:default}
-  nav button:hover{background:var(--hover)}
+  nav button:hover:not(:disabled){background:var(--hover)}
+  nav button:disabled{color:var(--sub);opacity:.6}
   nav button[aria-current]{background:var(--hover);font-weight:600}
   nav button[aria-current]::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--ring)}
   nav button:focus-visible{outline:2px solid var(--ring)}
@@ -81,6 +82,7 @@
   button.res{all:unset;display:block;box-sizing:border-box;width:100%;padding:9px 10px;border-radius:6px;cursor:default}
   button.res:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
   button.res[aria-current]{background:var(--hover)}
+  .res>span.hint{display:block}
 </style></head><body>
 <nav aria-label="Settings sections">
   <button data-page="model" aria-current="page">Model</button>
@@ -591,8 +593,8 @@ async function runSearch() {
   const q = $('q').value.trim();
   $('count').textContent = q ? `${hits.length}${hits.length === 50 ? '+' : ''} ${hits.length === 1 ? 'result' : 'results'}` : (hits.length ? 'Most recent' : '');
   $('results').innerHTML = hits.map(h => `<button type="button" class="res" data-id="${h.id}">
-      <div class="top">${badge(h.app)}<span class="ttl">${esc(h.title || appName(h.app))}</span><span class="hint" style="margin:0">${when(h.last_seen)}</span></div>
-      <div class="snip">${h.site ? `<span>${esc(h.site)}</span> · ` : ''}${marked(h.snippet.replace(/\s+/g, ' '))}</div></button>`).join('')
+      <span class="top">${badge(h.app)}<span class="ttl">${esc(h.title || appName(h.app))}</span><span class="hint" style="margin:0">${when(h.last_seen)}</span></span>
+      <span class="snip">${h.site ? `<span>${esc(h.site)}</span> · ` : ''}${marked(h.snippet.replace(/\s+/g, ' '))}</span></button>`).join('')
     || `<div class="empty">${q ? `Nothing found for “${esc(q)}”.` : 'Nothing remembered yet. Gopu fills this in as you work.'}</div>`;
   document.querySelectorAll('#results .res').forEach(r => r.onclick = () => openCapture(+r.dataset.id));
 }
@@ -790,7 +792,7 @@ async function loadPeople() {
   try { people = await invoke('people_list'); } catch (e) { return err(e); }
   if (!people.some(p => p.id === personId)) personId = people[0]?.id ?? null;
   $('plist').innerHTML = people.map(p => `<button type="button" class="res" data-pid="${p.id}" ${p.id === personId ? 'aria-current="true"' : ''}>
-      <b>${esc(p.name)}</b><div class="hint" style="margin:0">${p.facts.length} ${p.facts.length === 1 ? 'fact' : 'facts'}${p.edited ? ' · edited by you' : ''}</div></button>`).join('');
+      <b>${esc(p.name)}</b><span class="hint" style="margin:0">${p.facts.length} ${p.facts.length === 1 ? 'fact' : 'facts'}${p.edited ? ' · edited by you' : ''}</span></button>`).join('');
   document.querySelectorAll('[data-pid]').forEach(r => r.onclick = () => { personId = +r.dataset.pid; loadPeople(); });
   const p = people.find(x => x.id === personId);
   $('ppage').innerHTML = p ? `
@@ -823,6 +825,7 @@ async function loadPeople() {
 (async () => {
   try { data = await invoke('settings_get'); } catch (e) {
     // nothing else can work without it: say why, offer a retry
+    document.querySelectorAll('nav button').forEach(b => b.disabled = true); // the pages are gone; only Retry works
     document.querySelector('main').innerHTML = `<section class="page"><h1>Couldn't open settings</h1><p class="sub">${esc(e)}</p><button class="plain" onclick="location.reload()">Retry</button></section>`;
     return;
   }
@@ -847,7 +850,10 @@ async function loadPeople() {
   $('offersOn').checked = !data.saved.offers_off;
   $('offersOn').onchange = async () => { try { await invoke('offers_set', { on: $('offersOn').checked }); status('Saved.', 'ok'); } catch (e) { err(e); } };
   document.querySelector(`input[name=anchor][value=${data.saved.ask_anchor === 'taskbar' ? 'taskbar' : 'edge'}]`).checked = true;
-  [$('gkey'), $('autostart'), ...document.querySelectorAll('input[name=anchor]')].forEach(el => el.onchange = saveKeys);
+  [$('autostart'), ...document.querySelectorAll('input[name=anchor]')].forEach(el => el.onchange = saveKeys);
+  // arrow keys on the closed list change it once per press: save once they stop, not on every step
+  let gkeyT;
+  $('gkey').onchange = () => { clearTimeout(gkeyT); gkeyT = setTimeout(saveKeys, 400); };
   showProvider(saved);
   koList(data.saved.key_off || []);
   invoke('memory_state').then(m => $('koApps').innerHTML = m.apps.map(a => `<option value="${esc(appName(a))}">`).join('')).catch(() => {});

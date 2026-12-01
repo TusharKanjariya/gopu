@@ -18,7 +18,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
-            settings_get, settings_save, settings_test, open_logs, welcome_done, show_settings, open_link,
+            settings_get, settings_save, settings_test, open_logs, announce, welcome_done, show_settings, open_link,
             memory_ui::memory_state, memory_ui::memory_search, memory_ui::memory_get, memory_ui::memory_forget,
             memory_ui::memory_ignore, memory_ui::memory_set, memory_ui::people_list, memory_ui::people_save,
             memory_ui::people_delete, memory_ui::style_state, memory_ui::style_save, memory_ui::style_delete, memory_ui::mcp_state, memory_ui::mcp_set,
@@ -402,6 +402,14 @@ fn settings_get() -> serde_json::Value {
         .collect();
     let keys: Vec<_> = gopu_core::settings::KEYS.iter().map(|(vk, name)| serde_json::json!({ "vk": vk, "name": name })).collect();
     serde_json::json!({ "saved": Settings::load(), "providers": providers, "keys": keys, "version": env!("CARGO_PKG_VERSION") })
+}
+
+/// The overlay's bubble text, read aloud by Narrator (the overlay never takes focus, so a live region isn't heard).
+#[tauri::command]
+fn announce(window: tauri::WebviewWindow, text: String) {
+    if let Ok(h) = window.hwnd() {
+        platform::announce(h.0, &text);
+    }
 }
 
 /// Opens the log folder (created if needed) in File Explorer.
