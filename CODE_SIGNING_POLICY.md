@@ -4,7 +4,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 [SignPath Foundation](https://signpath.org/).
 
 Gopu's Windows installer and the programs in it (`Gopu.exe`, `gopu-mcp.exe`) are signed once SignPath Foundation
-accepts the project. Releases before that, up to 0.2.0, are unsigned; check those against `SHA256SUMS.txt` on the
+accepts the project. Releases before that, up to 0.2.1, are unsigned; check those against `SHA256SUMS.txt` on the
 release page.
 
 ## What gets signed
