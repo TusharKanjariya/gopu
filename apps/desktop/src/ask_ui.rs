@@ -18,16 +18,23 @@ static PENDING: AtomicBool = AtomicBool::new(false);
 /// The box was just created: its first fit shows it. Later fits only resize (hiding the window makes the page report
 /// a new size, and showing it then would undo every close).
 static FIRST_FIT: AtomicBool = AtomicBool::new(false);
-/// The box being created shows without taking the keyboard (the reminder opened it).
-static QUIET: AtomicBool = AtomicBool::new(false);
-/// The saved ask the end-of-day note offers, until the box picks it up.
+/// The saved asks check-ins offer, until the note picks them up.
 static REMIND: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// One-off reminders showing now (their ids), until Done or Snooze; the tab glows while any are.
 static DUE: Mutex<Vec<i64>> = Mutex::new(Vec::new());
-/// The box was shown for a note: the page shows only the note card (look A), not the whole box.
 /// A plan spotted in the user's reply, waiting for the note to show "Remind you?" (given once).
 static OFFER: Mutex<Option<gopu_core::ask::ReminderDraft>> = Mutex::new(None);
-static NOTE_ONLY: AtomicBool = AtomicBool::new(false);
+/// A question the note asked (Prep me, a check-in), waiting for the box's page to send it: (question, label).
+static SEND: Mutex<Option<(String, Option<String>)>> = Mutex::new(None);
+
+/// The note (ui/note.html): reminders, offers and check-ins in small cards by the tab, apart from the box.
+const NOTE_WIDTH: f64 = 340.0;
+/// Where the note sits, like ANCHOR for the box.
+static NOTE_AT: Mutex<Option<(i32, i32, bool)>> = Mutex::new(None);
+/// The note page has something to show (it says so with each fit).
+static NOTE_FULL: AtomicBool = AtomicBool::new(false);
+/// The note shows (quietly) on its next fit.
+static NOTE_SHOW: AtomicBool = AtomicBool::new(false);
 
 /// Where the box goes: where it was pinned, else next to the tab, else the corner of the screen the mouse is on.
 fn spot(app: &AppHandle) -> Option<(i32, i32, bool)> {
@@ -46,12 +53,16 @@ fn top_of((_, y, down): (i32, i32, bool), h: i32) -> i32 {
 
 /// Opens the box, or brings it forward with the cursor in the question.
 pub fn open(app: &AppHandle) {
+    // the box opens where the note sits; the note waits behind the tab (still glowing) until the tab is clicked
+    if let Some(n) = app.get_webview_window("note") {
+        hide(&n);
+    }
     if let Some(w) = app.get_webview_window("ask") {
         if !w.is_visible().unwrap_or(false) {
             place(app, &w);
         }
         front(&w);
-        let _ = w.eval("ask.full(); ask.refresh(); ask.focus()"); // saved asks may have changed on the Style page
+        let _ = w.eval("ask.focus(); ask.refresh()"); // saved asks may have changed; a question from the note may be waiting
         return;
     }
     *ANCHOR.lock().unwrap() = spot(app);
@@ -79,11 +90,14 @@ pub fn open(app: &AppHandle) {
             let win = win.clone();
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_millis(200));
-                let in_front = win.hwnd().is_ok_and(|h| gopu_core::platform::is_foreground(h.0));
+                // a click on the note beside it is still Gopu, not "elsewhere"
+                let ours = |label: &str| win.app_handle().get_webview_window(label).and_then(|w| w.hwnd().ok()).is_some_and(|h| gopu_core::platform::is_foreground(h.0));
+                let in_front = ours("ask") || ours("note");
                 if in_front || Settings::load().ask_pinned {
                     return;
                 }
                 hide(&win);
+                box_hidden(win.app_handle());
                 if PENDING.load(Ordering::SeqCst) {
                     crate::anchor::thinking(win.app_handle(), true);
                 }
@@ -122,8 +136,6 @@ pub fn remind(app: &AppHandle, asks: Vec<String>) {
     show_note(app);
 }
 
-/// Shows the box without taking the keyboard, for a note. A box that's already showing keeps its chat; the note joins
-/// it at the top. A hidden or new one shows only the note.
 /// "Remind you?" by the tab for a plan in the reply just written; the note drops it after 15 s.
 pub fn offer(app: &AppHandle, d: gopu_core::ask::ReminderDraft) {
     *OFFER.lock().unwrap() = Some(d);
@@ -138,20 +150,62 @@ pub fn offers_set(on: bool) -> Result<(), String> {
     s.save()
 }
 
+/// Shows the note by the tab without taking the keyboard: above the box when the box is open, else where the box would
+/// open. The page fetches what's new (ask_note) and shows itself through note_fit.
 fn show_note(app: &AppHandle) {
-    let Some(w) = app.get_webview_window("ask") else {
-        QUIET.store(true, Ordering::SeqCst);
-        NOTE_ONLY.store(true, Ordering::SeqCst);
-        return open(app); // the new page picks the note up when it loads
-    };
-    if !w.is_visible().unwrap_or(false) {
-        NOTE_ONLY.store(true, Ordering::SeqCst);
-        place(app, &w);
-        if let Ok(h) = w.hwnd() {
-            gopu_core::platform::show_quietly(h.0);
-        }
+    *NOTE_AT.lock().unwrap() = note_spot(app);
+    NOTE_SHOW.store(true, Ordering::SeqCst);
+    if let Some(w) = app.get_webview_window("note") {
+        let _ = w.eval("note.refresh()");
+        return;
     }
-    let _ = w.eval("ask.refresh()");
+    let _ = WebviewWindowBuilder::new(app, "note", WebviewUrl::App("note.html".into()))
+        .title("Gopu reminder")
+        .inner_size(NOTE_WIDTH, 120.0)
+        .transparent(true)
+        .decorations(false)
+        .shadow(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(false)
+        .visible(false) // shown by note_fit once the page knows its height
+        .build(); // the new page refreshes itself when it loads
+}
+
+/// Where the note goes: (x, y, grows_down) like the box. Beside the open box, bottoms lined up, on the side with room
+/// (above it, a tall chat leaves no room and the note ends up hidden behind the box); else by the tab, else the
+/// corner of the screen.
+fn note_spot(app: &AppHandle) -> Option<(i32, i32, bool)> {
+    let open_box = app.get_webview_window("ask").filter(|w| w.is_visible().unwrap_or(false));
+    if let Some((p, size, scale)) = open_box.and_then(|w| Some((w.outer_position().ok()?, w.outer_size().ok()?, w.scale_factor().ok()?))) {
+        let (nw, gap) = ((NOTE_WIDTH * scale) as i32, (8.0 * scale) as i32);
+        let left_edge = app.monitor_from_point(p.x as f64 + 4.0, p.y as f64 + 4.0).ok().flatten().map_or(0, |m| m.work_area().position.x);
+        let x = if p.x - gap - nw >= left_edge { p.x - gap - nw } else { p.x + size.width as i32 + gap };
+        return Some((x, p.y + size.height as i32, false));
+    }
+    crate::anchor::box_corner(app, NOTE_WIDTH).or_else(|| corner_for(app, NOTE_WIDTH))
+}
+
+/// The box just folded away: a note showing beside it goes back by the tab.
+fn box_hidden(app: &AppHandle) {
+    if app.get_webview_window("note").is_some_and(|n| n.is_visible().unwrap_or(false)) {
+        show_note(app);
+    }
+}
+
+/// A click on the tab (or the tray icon): folds a showing note, or shows one that's waiting. False when there's no
+/// note, so the click opens the box as before.
+pub fn note_click(app: &AppHandle) -> bool {
+    let Some(w) = app.get_webview_window("note") else { return false };
+    if w.is_visible().unwrap_or(false) {
+        hide(&w);
+        return true;
+    }
+    if !NOTE_FULL.load(Ordering::SeqCst) {
+        return false;
+    }
+    show_note(app);
+    true
 }
 
 /// Ask Gopu's end-of-day reminder (slice 05): off unless set on the Style page; weekdays, once a day, skipped when
@@ -225,6 +279,7 @@ pub fn in_front(app: &AppHandle) -> bool {
 pub fn close(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("ask") {
         hide(&w);
+        box_hidden(app);
     }
 }
 
@@ -237,10 +292,15 @@ fn hide(w: &tauri::WebviewWindow) {
 
 /// Bottom right of the work area of the screen the mouse is on.
 fn corner(app: &AppHandle) -> Option<(i32, i32, bool)> {
+    corner_for(app, WIDTH)
+}
+
+/// Bottom right of the work area for a window `width` logical px wide.
+fn corner_for(app: &AppHandle, width: f64) -> Option<(i32, i32, bool)> {
     let c = app.cursor_position().ok()?;
     let m = app.monitor_from_point(c.x, c.y).ok().flatten().or_else(|| app.primary_monitor().ok().flatten())?;
     let a = m.work_area();
-    let w = (WIDTH * m.scale_factor()) as i32;
+    let w = (width * m.scale_factor()) as i32;
     Some((a.position.x + a.size.width as i32 - w - 12, a.position.y + a.size.height as i32 - 12, false))
 }
 
@@ -254,9 +314,17 @@ fn on_a_screen(app: &AppHandle, x: i32, y: i32) -> bool {
 #[tauri::command]
 pub fn ask_fit(app: AppHandle, height: f64) {
     let Some(w) = app.get_webview_window("ask") else { return };
-    let scale = w.scale_factor().unwrap_or(1.0);
     let Some(at) = *ANCHOR.lock().unwrap() else { return };
-    let (pw, ph) = ((WIDTH * scale) as u32, (height * scale) as u32);
+    fit_to(&app, &w, at, WIDTH, height);
+    if FIRST_FIT.swap(false, Ordering::SeqCst) {
+        front(&w);
+    }
+}
+
+/// Sizes `w` to `width` x `height` (logical px) at `at`, growing from its anchored edge and kept on the screen.
+fn fit_to(app: &AppHandle, w: &tauri::WebviewWindow, at: (i32, i32, bool), width: f64, height: f64) {
+    let scale = w.scale_factor().unwrap_or(1.0);
+    let (pw, ph) = ((width * scale) as u32, (height * scale) as u32);
     let _ = w.set_size(PhysicalSize::new(pw, ph));
     // always on the screen: never above its top, never below its bottom
     let y = top_of(at, ph as i32);
@@ -267,15 +335,6 @@ pub fn ask_fit(app: AppHandle, height: f64) {
         None => y,
     };
     let _ = w.set_position(PhysicalPosition::new(at.0, y));
-    if FIRST_FIT.swap(false, Ordering::SeqCst) {
-        if QUIET.swap(false, Ordering::SeqCst) {
-            if let Ok(h) = w.hwnd() {
-                gopu_core::platform::show_quietly(h.0);
-            }
-        } else {
-            front(&w);
-        }
-    }
 }
 
 /// Shows the box in front with the keyboard, from any thread (a Gopu-key tap runs on the key thread, and Windows
@@ -309,12 +368,14 @@ pub fn ask_close(app: AppHandle) {
 #[tauri::command]
 pub fn ask_state() -> Value {
     let s = Settings::load();
-    json!({ "pinned": s.ask_pinned, "saved": s.ask_saved, "check_ins": s.check_ins, "reminders": s.reminders })
+    // `send`: a question the note asked, for the page to send now (given once)
+    let send = SEND.lock().unwrap().take().map(|(q, label)| json!({ "question": q, "label": label }));
+    json!({ "pinned": s.ask_pinned, "saved": s.ask_saved, "check_ins": s.check_ins, "reminders": s.reminders, "send": send })
 }
 
-/// What the note shows: `{ due: [{ id, title, at, missed }], asks, only, fold }`. `asks`: the saved asks check-ins
-/// offer (given once); `only`: the box was shown just for the note; `fold`: fold it back into the tab if ignored
-/// (with the taskbar anchor there's no tab to fold into, so it stays).
+/// What the note shows: `{ due: [{ id, title, at, missed }], asks, offer, fold }`. `asks`: the saved asks check-ins
+/// offer (given once); `fold`: fold it back into the tab if ignored (with the taskbar anchor there's no tab to fold
+/// into, so it stays).
 #[tauri::command]
 pub fn ask_note() -> Value {
     let s = Settings::load();
@@ -326,7 +387,44 @@ pub fn ask_note() -> Value {
         .filter(|r| due.contains(&r.id))
         .map(|r| json!({ "id": r.id, "title": r.title, "at": r.at, "missed": r.due(now).unwrap_or(false) }))
         .collect();
-    json!({ "due": list, "asks": std::mem::take(&mut *REMIND.lock().unwrap()), "offer": OFFER.lock().unwrap().take(), "only": NOTE_ONLY.swap(false, Ordering::SeqCst), "fold": !s.ask_in_taskbar() })
+    json!({ "due": list, "asks": std::mem::take(&mut *REMIND.lock().unwrap()), "offer": OFFER.lock().unwrap().take(), "fold": !s.ask_in_taskbar() })
+}
+
+/// The note's height changed. `any`: it has something to show; with nothing left it hides, and the tab opens the box
+/// again.
+#[tauri::command]
+pub fn note_fit(app: AppHandle, height: f64, any: bool) {
+    let Some(w) = app.get_webview_window("note") else { return };
+    NOTE_FULL.store(any, Ordering::SeqCst);
+    if !any {
+        NOTE_SHOW.store(false, Ordering::SeqCst);
+        return hide(&w);
+    }
+    let Some(at) = *NOTE_AT.lock().unwrap() else { return };
+    fit_to(&app, &w, at, NOTE_WIDTH, height);
+    if NOTE_SHOW.swap(false, Ordering::SeqCst) {
+        if let Ok(h) = w.hwnd() {
+            gopu_core::platform::show_quietly(h.0);
+        }
+    }
+}
+
+/// Esc, or ignored for a minute: the note folds back into the tab, which keeps glowing while a reminder is due.
+#[tauri::command]
+pub fn note_close(app: AppHandle) {
+    if let Some(w) = app.get_webview_window("note") {
+        hide(&w);
+    }
+}
+
+/// From the note: Prep me or a check-in sends `question` in the box; without one it just opens the box. Async:
+/// opening a window from a sync command deadlocks on Windows.
+#[tauri::command]
+pub async fn note_ask(app: AppHandle, question: Option<String>, label: Option<String>) {
+    if let Some(q) = question {
+        *SEND.lock().unwrap() = Some((q, label));
+    }
+    open(&app); // an open page picks the question up in ask.refresh(), a new one when it loads
 }
 
 /// The Reminders page: a new one-off (`id` None) or an edit. `at`: Unix seconds; `early`: minutes. Returns the list,

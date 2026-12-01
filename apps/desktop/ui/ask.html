@@ -1,107 +1,86 @@
 <!doctype html>
 <!-- The Ask Gopu box (look A, prototype/ask-gopu-PROTOTYPE.html): a flyout that grows upward from its bar. The window
-     is transparent around the card; ask_fit sizes it to the card. -->
-<html><head><meta charset="utf-8"><title>Ask Gopu</title>
+     is transparent around the card; ask_fit sizes it to the card. Reminders show in their own note (ui/note.html). -->
+<html lang="en"><head><meta charset="utf-8"><title>Ask Gopu</title>
 <style>
-  :root{color-scheme:light dark;--card:#f9f9f9;--line:#e5e5e5;--edge:#dcdcdc;--field:#fff;--text:#1b1b1b;--sub:#616161;
-    --acc:#B2600B;--acc-fg:#fff;--ring:#E8891C;--you:#fbe9d6;--chip:#eee;--hover:#ececec;--bad:#c42b1c}
-  @media (prefers-color-scheme:dark){:root{--card:#2b2b2b;--line:#3a3a3a;--edge:#454545;--field:#323232;--text:#f3f3f3;--sub:#a8a8a8;
-    --acc:#E8891C;--acc-fg:#1b1b1b;--you:#4a3218;--chip:#3a3a3a;--hover:#363636;--bad:#ff99a4}}
+  :root{color-scheme:light dark;--card:#f9f9f9;--line:#e5e5e5;--fline:#d1d1d1;--field:#fff;--text:#1b1b1b;--sub:#616161;
+    --accent:#B2600B;--accent-fg:#fff;--ring:#B2600B;--you:#fbe9d6;--chip:#eee;--hover:#ececec;--bad:#c42b1c}
+  @media (prefers-color-scheme:dark){:root{--card:#2b2b2b;--line:#3a3a3a;--fline:#4a4a4a;--field:#2f2f2f;--text:#f3f3f3;--sub:#a8a8a8;
+    --accent:#E8891C;--accent-fg:#1b1b1b;--ring:#E8891C;--you:#4a3218;--chip:#3a3a3a;--hover:#333;--bad:#ff99a4}}
   html,body{margin:0;background:transparent;overflow:hidden;font:14px 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;color:var(--text)}
-  #card{margin:10px 10px 12px;background:var(--card);border:1px solid var(--edge);border-radius:8px;box-shadow:0 6px 20px #0004}
+  #card{margin:10px 10px 12px;background:var(--card);border:1px solid var(--fline);border-radius:8px;box-shadow:0 8px 16px rgba(0,0,0,.14)}
+  ::selection{background:#FFD29A;color:#1b1b1b}
+  button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
   #thread{display:flex;flex-direction:column;gap:10px;padding:12px 14px 6px;overflow-y:auto;border-bottom:1px solid var(--line)}
   #thread:empty{display:none}
-  .q{align-self:flex-end;background:var(--you);border-radius:10px 10px 2px 10px;padding:7px 10px;font-size:13px;max-width:85%;white-space:pre-wrap}
-  .a{font-size:13px;line-height:1.5;user-select:text}
-  .a h4{margin:4px 0;font-size:14px}
+  .q{align-self:flex-end;background:var(--you);border-radius:8px 8px 4px 8px;padding:7px 10px;max-width:85%;white-space:pre-wrap}
+  .a{line-height:1.5;user-select:text}
+  .a h4{margin:4px 0;font-size:14px;font-weight:600}
   .a ul{margin:2px 0;padding-left:18px}
   .a p{margin:0 0 6px}
-  .src{display:inline-block;font-size:10px;line-height:14px;padding:0 5px;margin-left:2px;border-radius:7px;background:var(--chip);color:var(--sub);vertical-align:1px;cursor:pointer;border:0;font-family:inherit}
-  .src:hover,.src:focus-visible{background:var(--ring);color:#fff;outline:none}
-  .err{color:var(--sub);font-size:13px}
+  .src{display:inline-block;font:inherit;font-size:12px;line-height:20px;min-width:20px;padding:0 5px;margin-left:2px;border-radius:4px;background:var(--chip);color:var(--sub);vertical-align:1px;cursor:pointer;border:0}
+  .src:hover,.src:focus-visible{background:var(--accent);color:var(--accent-fg)}
+  .err{color:var(--sub)}
   /* a failed ask or load: the cause in plain words, then Try again */
-  .errbox{border-left:3px solid var(--bad);padding:2px 0 2px 9px;font-size:13px}
+  .errbox{border-left:3px solid var(--bad);padding:2px 0 2px 9px}
   .errbox .foot{margin-top:6px}
-  .you{display:inline-block;font-size:10px;line-height:14px;padding:0 5px;margin-left:2px;border-radius:7px;background:var(--you);color:var(--acc);vertical-align:1px}
+  .you{display:inline-block;font-size:12px;line-height:18px;padding:0 5px;margin-left:2px;border-radius:4px;background:var(--you);color:var(--text);vertical-align:1px}
   .foot{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--sub);margin-top:2px}
-  .foot button{font:inherit;border:1px solid var(--edge);border-radius:4px;padding:2px 10px;background:var(--field);color:var(--text)}
+  .foot button{font:inherit;border:1px solid var(--fline);border-radius:4px;padding:3px 10px;min-height:26px;background:var(--field);color:var(--text)}
   .dots i{display:inline-block;width:5px;height:5px;margin:0 2px;border-radius:50%;background:var(--sub);animation:b 1s infinite}
   .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
   @keyframes b{0%,80%,100%{opacity:.25}40%{opacity:1}}
-  #bar{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px}
-  #note{display:flex;flex-direction:column;gap:8px;padding:10px 12px 0;font-size:13px}
-  #note[hidden]{display:none}
-  /* shown just for a note (reminders look A): only the card, no chat or question bar */
-  body.noteonly #thread,body.noteonly #chips,body.noteonly #bar{display:none}
-  body.noteonly #note{padding-bottom:10px}
-  .rem{display:flex;gap:8px;align-items:flex-start}
-  .rem svg{width:22px;height:22px;flex:none}
-  .rem .rt{flex:1;min-width:0}
-  .rem .rt b{display:block}
-  .rem .rt span{color:var(--sub);font-size:12px}
-  .rem .rt span.miss{color:var(--bad)}
-  .rem .rb{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
-  #note .rb button.p{background:var(--acc);border-color:var(--acc);color:var(--acc-fg)}
-  /* the snooze choices open inline under the buttons, so the card (and window) just grows */
-  .snz{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap}
-  .snz[hidden]{display:none}
-  #note .snz button{font-size:11px;padding:3px 9px}
+  #bar{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:0 0 8px 8px}
+  #bar:focus-within{box-shadow:inset 0 -2px 0 var(--ring)}
   /* "remind me …": what was read, with Add / Change; nothing is saved until Add */
-  .remcard{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--edge);border-radius:8px;padding:8px 10px;background:var(--field)}
+  .remcard{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--fline);border-radius:8px;padding:8px 10px;background:var(--field)}
   .remcard svg{width:22px;height:22px;flex:none}
   .remcard b{display:block}
   .remcard span{color:var(--sub);font-size:12px}
   .remcard .foot{margin-top:6px}
-  .remcard .foot button.p{background:var(--acc);border-color:var(--acc);color:var(--acc-fg)}
-  .eod{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-  #note button{font:inherit;font-size:12px;padding:4px 10px;border-radius:14px;background:var(--field);border:1px solid var(--edge);color:var(--text);cursor:pointer}
-  #note button.saved{border-color:var(--ring);color:var(--acc);font-weight:600}
+  .remcard .foot button.p{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
   #chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px 0}
-  #chips button{font:inherit;font-size:12px;padding:4px 10px;border-radius:14px;background:var(--field);border:1px solid var(--edge);color:var(--text);cursor:pointer}
-  #chips button:hover,#chips button:focus-visible{border-color:var(--ring);outline:none}
+  #chips button{font:inherit;font-size:12px;padding:4px 10px;min-height:26px;border-radius:4px;background:var(--field);border:1px solid var(--fline);color:var(--text);cursor:pointer}
+  #chips button:hover{background:var(--hover)}
   .hist{display:flex;flex-direction:column;gap:2px}
-  .hist-head{font-weight:600;font-size:13px;margin-bottom:4px;display:flex;align-items:baseline;gap:8px}
-  .hist-head span{font-weight:400;font-size:11px;color:var(--sub)}
-  .hist-item{display:flex;align-items:baseline;gap:10px;text-align:left;font:inherit;font-size:13px;color:var(--text);background:transparent;border:0;border-radius:6px;padding:6px 8px;cursor:pointer}
+  .hist-head{font-weight:600;margin-bottom:4px;display:flex;align-items:baseline;gap:8px}
+  .hist-head span{font-weight:400;font-size:12px;color:var(--sub)}
+  .hist-item{display:flex;align-items:baseline;gap:10px;text-align:left;font:inherit;color:var(--text);background:transparent;border:0;border-radius:6px;padding:6px 8px;cursor:pointer}
   .hist-item:hover{background:var(--hover)}
   .hist-item:focus-visible{background:var(--hover);outline:2px solid var(--ring);outline-offset:-2px}
   .hist-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .hist-item small{color:var(--sub);white-space:nowrap}
-  #chips button.saved{border-color:var(--ring);color:var(--acc);font-weight:600}
+  .hist-item small{color:var(--sub);font-size:12px;white-space:nowrap}
+  #chips button.saved{font-weight:600}
   .saveask{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
-  .saveask input,.saveask textarea{font:inherit;font-size:13px;color:var(--text);background:var(--field);border:1px solid var(--edge);border-radius:4px;padding:5px 7px;resize:vertical}
-  .saveask input:focus,.saveask textarea:focus{outline:2px solid var(--ring);outline-offset:-1px}
+  .saveask label{font-size:12px;color:var(--sub);margin-bottom:-2px}
+  .saveask input,.saveask textarea{font:inherit;color:var(--text);background:var(--field);border:1px solid var(--fline);border-bottom-width:2px;border-radius:4px;padding:5px 8px;resize:vertical}
+  .saveask input:focus,.saveask textarea:focus{outline:0;border-bottom-color:var(--ring)}
   #bar svg{width:22px;height:22px;flex:none;cursor:grab}
   #q{flex:1;border:0;outline:0;background:transparent;font:inherit;color:var(--text);min-width:0}
   #q::placeholder{color:var(--sub)}
-  .ico{width:30px;height:30px;border:0;border-radius:6px;background:transparent;color:var(--sub);font-size:15px;display:grid;place-items:center;cursor:pointer}
+  .ico{font:inherit;width:30px;height:30px;border:0;border-radius:4px;background:transparent;color:var(--sub);display:grid;place-items:center;cursor:pointer}
   .ico:hover{background:var(--hover)}
   .ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .ico[aria-pressed=true]{color:var(--acc);background:var(--you)}
-  #send{width:30px;height:30px;border:0;border-radius:50%;background:var(--acc);color:var(--acc-fg);font-size:15px;cursor:pointer;flex:none}
-  #send:disabled{opacity:.4;cursor:default}
+  .ico[aria-pressed=true]{color:var(--accent);background:var(--you)}
+  #send{font:inherit;width:30px;height:30px;border:0;border-radius:4px;background:var(--accent);color:var(--accent-fg);cursor:pointer;flex:none;display:grid;place-items:center}
+  #send svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #send:disabled{background:var(--chip);color:var(--sub);cursor:default}
   @media (prefers-reduced-motion:reduce){.dots i{animation:none;opacity:.6}}
+  @media (forced-colors:active){.src,#send,#chips button,.ico{border:1px solid ButtonText}.ico[aria-pressed=true]{outline:2px solid Highlight}.dots i{background:CanvasText}}
 </style></head><body>
 <div id="card">
   <div id="thread" aria-live="polite"></div>
-  <div id="note" role="status" hidden></div>
   <div id="chips">
     <button type="button" data-ask="What did I do today?">What did I do today?</button>
     <button type="button" data-ask="What's unfinished?">What's unfinished?</button>
   </div>
   <div id="bar">
-    <svg viewBox="0 0 64 64" id="grip" aria-hidden="true"><g pointer-events="none">
-      <path d="M20 18C10 12 1 18 2 30c1 10 9 14 18 10Z" fill="#E8891C" stroke="#2B170A" stroke-width="3.5" stroke-linejoin="round"/>
-      <path d="M44 18c10-6 19 0 18 12-1 10-9 14-18 10Z" fill="#E8891C" stroke="#2B170A" stroke-width="3.5" stroke-linejoin="round"/>
-      <circle cx="32" cy="28" r="17" fill="#E8891C" stroke="#2B170A" stroke-width="3.5"/>
-      <circle cx="25" cy="26" r="2.6" fill="#2B170A"/><circle cx="39" cy="26" r="2.6" fill="#2B170A"/>
-      <path d="M32 32C32 42 31 50 37 53c4 2 8-1 7-5" fill="none" stroke="#2B170A" stroke-width="10" stroke-linecap="round"/>
-      <path d="M32 32C32 42 31 50 37 53c4 2 8-1 7-5" fill="none" stroke="#E8891C" stroke-width="4" stroke-linecap="round"/></g></svg>
+    <svg viewBox="78 32 112 112" id="grip" aria-hidden="true"><g pointer-events="none"><circle cx="138" cy="72" r="34" fill="#E8891C" stroke="#2B170A" stroke-width="4"/><path d="M164 88C178 96 178 118 172 130" fill="none" stroke="#2B170A" stroke-width="17" stroke-linecap="round"/><path d="M164 88C178 96 178 118 172 130" fill="none" stroke="#E8891C" stroke-width="10" stroke-linecap="round"/><g transform="rotate(-12 110 76)"><ellipse cx="110" cy="76" rx="19" ry="25" fill="#E8891C" stroke="#2B170A" stroke-width="4"/><ellipse cx="108" cy="78" rx="11" ry="15" fill="#F06A5E" opacity=".5"/></g><circle cx="153" cy="64" r="4.5" fill="#2B170A"/><circle cx="151.5" cy="62.4" r="1.6" fill="#fff"/><ellipse cx="158" cy="84" rx="6" ry="4" fill="#F06A5E" opacity=".75"/></g></svg>
     <input id="q" type="text" placeholder="Ask about anything you've seen, or “remind me…”" aria-label="Ask Gopu" autocomplete="off" spellcheck="true">
     <button class="ico" id="past" title="Past chats" aria-label="Past chats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/><path d="M12 7.5V12l3 2"/></svg></button>
     <button class="ico" id="new" title="New chat" aria-label="New chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <button class="ico" id="pin" aria-pressed="false" aria-label="Pin" title="Pin: keep it on screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></svg></button>
-    <button id="send" title="Ask (Enter)" aria-label="Ask" disabled>↑</button>
+    <button id="send" title="Ask (Enter)" aria-label="Ask" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></button>
   </div>
 </div>
 <script>
@@ -226,7 +205,7 @@ async function send(question, label) {
   if (!question || busy) return;
   setBusy(true); $('send').disabled = true; $('q').value = '';
   // the new turn goes under the earlier ones; only the latest answer keeps its Copy button
-  $('thread').querySelectorAll('.foot').forEach(f => f.remove());
+  $('thread').querySelectorAll('.a > .foot, .errbox .foot').forEach(f => f.remove()); // never a reminder card's Add
   $('thread').querySelector('.hist')?.remove(); // asking from the past-chats list starts a new chat
   $('thread').insertAdjacentHTML('beforeend', bubble(question, label) + `<div class="a"><span class="dots"><i></i><i></i><i></i></span></div>`);
   const out = $('thread').lastElementChild;
@@ -241,7 +220,7 @@ async function send(question, label) {
     answer(out, a.text, a.sources, label);
   } catch (e) {
     // the message is already plain words from the app; Try again resends without retyping
-    failed(out, String(e), null, () => { out.previousElementSibling?.remove(); out.remove(); send(question, label); });
+    failed(out, "I couldn't answer that.", e, () => { out.previousElementSibling?.remove(); out.remove(); send(question, label); });
   }
   toEnd();
   setBusy(false); $('q').placeholder = 'Ask a follow-up…'; $('q').focus();
@@ -251,7 +230,7 @@ async function send(question, label) {
 // in. It stays out of the chat sent with follow-ups.
 async function remindCard(out, question, d) {
   if (!d) try { d = await invoke('ask_remind', { question }); } catch (e) {
-    failed(out, String(e), null, () => { out.previousElementSibling?.remove(); out.remove(); send(question); });
+    failed(out, "I couldn't read that reminder.", e, () => { out.previousElementSibling?.remove(); out.remove(); send(question); });
     return done();
   }
   const at = Math.floor(new Date(`${d.date}T${d.time}`).getTime() / 1000);
@@ -274,8 +253,8 @@ function saveForm(out, label) {
   if (out.querySelector('.saveask')) return;
   const asked = chat.map(([q]) => q);
   out.insertAdjacentHTML('beforeend', `<div class="saveask">
-    <input class="sa-name" maxlength="40" aria-label="Button name" placeholder="Button name, e.g. Daily report">
-    <textarea class="sa-text" rows="4" aria-label="What it asks"></textarea>
+    <label>Button name</label><input class="sa-name" name="sa-name" maxlength="40" aria-label="Button name" placeholder="e.g. Daily report">
+    <label>What it asks</label><textarea class="sa-text" name="sa-text" rows="4" aria-label="What it asks"></textarea>
     <div class="foot"><button class="sa-ok">Save</button><button class="sa-no">Cancel</button><span class="sa-msg"></span></div></div>`);
   const f = out.querySelector('.saveask');
   f.querySelector('.sa-name').value = (label || asked[0] || '').replace(/^★ /, '').slice(0, 40);
@@ -312,7 +291,11 @@ $('q').addEventListener('input', () => $('send').disabled = busy || !$('q').valu
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send($('q').value); } });
 $('send').onclick = () => send($('q').value);
 $('grip').addEventListener('mousedown', e => { if (e.button === 0) invoke('ask_drag'); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') invoke('ask_close'); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const form = document.querySelector('.saveask'); // Esc closes the Save form first, then the box
+  if (form) { form.remove(); $('q').focus(); } else invoke('ask_close');
+});
 $('new').onclick = () => { chat = []; keep = []; chatId = null; $('thread').innerHTML = ''; $('q').placeholder = "Ask about anything you've seen, or “remind me…”"; $('q').focus(); };
 $('pin').onclick = async () => {
   const on = $('pin').getAttribute('aria-pressed') !== 'true';
@@ -321,97 +304,23 @@ $('pin').onclick = async () => {
   $('pin').title = on ? 'Pinned: stays on screen. Click to unpin' : 'Pin: keep it on screen';
 };
 
-// The note: reminders that are due (Snooze, Done) and the end-of-day report offer. Nothing is read or sent until a
-// button is clicked. Shown just for the note, the box is only this card; ignored, it folds back into the tab.
-const HEAD = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 18C10 12 1 18 2 30c1 10 9 14 18 10Z" fill="#E8891C" stroke="#2B170A" stroke-width="3.5" stroke-linejoin="round"/><path d="M44 18c10-6 19 0 18 12-1 10-9 14-18 10Z" fill="#E8891C" stroke="#2B170A" stroke-width="3.5" stroke-linejoin="round"/><circle cx="32" cy="28" r="17" fill="#E8891C" stroke="#2B170A" stroke-width="3.5"/><circle cx="25" cy="26" r="2.6" fill="#2B170A"/><circle cx="39" cy="26" r="2.6" fill="#2B170A"/><path d="M32 32C32 42 31 50 37 53c4 2 8-1 7-5" fill="none" stroke="#2B170A" stroke-width="10" stroke-linecap="round"/><path d="M32 32C32 42 31 50 37 53c4 2 8-1 7-5" fill="none" stroke="#E8891C" stroke-width="4" stroke-linecap="round"/></svg>`;
-let due = [], asks = [], offer = null, offerT = null, foldT = null, offerLeft = 0, offerFrom = 0;
-// the "Remind you?" offer lasts 15 s, but the clock stops while the pointer or focus is on the note
-function offerClock() {
-  clearTimeout(offerT);
-  if (!offer || $('note').matches(':hover, :focus-within')) return;
-  offerFrom = Date.now();
-  offerT = setTimeout(() => { offer = null; drawNote(); }, offerLeft);
-}
-const offerHold = () => { if (offer && offerT) { clearTimeout(offerT); offerT = null; offerLeft = Math.max(3000, offerLeft - (Date.now() - offerFrom)); } };
-$('note').addEventListener('mouseenter', offerHold); $('note').addEventListener('focusin', offerHold);
-$('note').addEventListener('mouseleave', offerClock); $('note').addEventListener('focusout', offerClock);
+// a time: just the clock today, else with the day
 const clock = t => {
   const d = new Date(t * 1000), time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   return d.toDateString() === new Date().toDateString() ? time : d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + time;
 };
-function when(r) {
-  if (r.missed) return `<span class="miss">Missed · was ${esc(clock(r.at))}</span>`;
-  const min = Math.round((r.at - Date.now() / 1000) / 60);
-  return `<span>${esc(clock(r.at))}${min > 0 ? ` · in ${min} min` : ' · now'}</span>`;
-}
-// snooze choices: [label, Unix seconds]; "until it starts" only while there's time left before it
-function snoozes(r) {
-  const now = Math.floor(Date.now() / 1000), t = new Date(); t.setDate(t.getDate() + 1); t.setHours(9, 0, 0, 0);
-  return [['5 minutes', now + 300], ...(r.at > now + 60 ? [['Until it starts', r.at]] : []), ['30 minutes', now + 1800],
-    ['1 hour', now + 3600], ['Tomorrow 9 AM', Math.floor(t / 1000)]];
-}
-function drawNote() {
-  const rows = due.map(r => `<div class="rem" data-id="${r.id}">${HEAD}<div class="rt"><b>${esc(r.title)}</b>${when(r)}
-      <div class="rb">${r.missed ? `<button type="button" data-act="later" data-until="${Math.floor(Date.now() / 1000) + 3600}">Remind in 1 h</button>`
-        : `<button type="button" data-act="menu">Snooze ▾</button>`}<button type="button" data-act="prep">Prep me</button><button type="button" class="p" data-act="done">Done</button>
-        ${r.missed ? '' : `<div class="snz" hidden>${snoozes(r).map(([l, u]) => `<button type="button" data-act="later" data-until="${u}">${l}</button>`).join('')}</div>`}</div></div></div>`);
-  // a plan spotted in the reply just written: offered once, gone after 15 s
-  if (offer) {
-    const at = Math.floor(new Date(`${offer.date}T${offer.time}`).getTime() / 1000);
-    rows.push(`<div class="rem">${HEAD}<div class="rt"><b>Remind you?</b><span>${esc(offer.title)} · ${esc(clock(at))}</span>
-      <div class="rb"><button type="button" class="p" data-act="offer-add" data-at="${at}">Add</button><button type="button" data-act="offer-no">No thanks</button></div></div></div>`);
-  }
-  // check-ins: each offers its saved ask
-  for (const name of asks) {
-    const i = saved.findIndex(a => a.name === name);
-    if (i >= 0) rows.push(`<div class="eod"><span>Time for</span><button type="button" class="saved" data-act="eod" data-i="${i}">★ ${esc(name)}</button>
-      <button type="button" data-act="noeod" data-name="${esc(name)}">Not now</button></div>`);
-  }
-  $('note').innerHTML = rows.join('');
-  $('note').hidden = !rows.length;
-  if (!rows.length && document.body.classList.contains('noteonly')) { document.body.classList.remove('noteonly'); invoke('ask_close'); }
-}
-async function note() {
-  const n = await invoke('ask_note');
-  due = n.due;
-  asks = [...new Set([...asks, ...n.asks])];
-  if (n.offer) { offer = n.offer; offerLeft = 15000; offerClock(); }
-  drawNote();
-  if (n.only && !$('note').hidden) {
-    document.body.classList.add('noteonly');
-    clearTimeout(foldT);
-    if (n.fold) foldT = setTimeout(() => { if (document.body.classList.contains('noteonly')) invoke('ask_close'); }, 60000);
-  }
-}
-$('note').addEventListener('click', async e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  const id = +b.closest('.rem')?.dataset.id;
-  // Prep me: what memory knows about it (the person's page, captures that mention it), in the box; the note stays
-  if (b.dataset.act === 'prep') {
-    const r = due.find(x => x.id === id);
-    document.body.classList.remove('noteonly'); clearTimeout(foldT);
-    return send(`Prep me for "${r.title}": what do I know about it, what was said last, and anything I promised?`, 'Prep: ' + r.title);
-  }
-  if (b.dataset.act === 'offer-add') {
-    try { await invoke('reminder_save', { id: null, title: offer.title, at: +b.dataset.at, early: offer.early }); } catch (e) { b.closest('.rt').querySelector('span').textContent = String(e); return; }
-  }
-  if (b.dataset.act === 'offer-add' || b.dataset.act === 'offer-no') { offer = null; clearTimeout(offerT); return drawNote(); }
-  if (b.dataset.act === 'menu') return b.parentElement.querySelector('.snz').toggleAttribute('hidden');
-  if (b.dataset.act === 'done') await invoke('reminder_done', { id });
-  if (b.dataset.act === 'later') await invoke('reminder_snooze', { id, until: +b.dataset.until });
-  if (b.dataset.act === 'done' || b.dataset.act === 'later') due = due.filter(r => r.id !== id);
-  if (b.dataset.act === 'eod') { const a = saved[+b.dataset.i]; asks = asks.filter(x => x !== a.name); document.body.classList.remove('noteonly'); send(a.text, '★ ' + a.name); }
-  if (b.dataset.act === 'noeod') asks = asks.filter(x => x !== b.dataset.name);
-  drawNote();
-});
+// Gopu's side-view head (the Gopu Walk art), on the "remind me" card
+const HEAD = `<svg viewBox="78 32 112 112" aria-hidden="true"><circle cx="138" cy="72" r="34" fill="#E8891C" stroke="#2B170A" stroke-width="4"/><path d="M164 88C178 96 178 118 172 130" fill="none" stroke="#2B170A" stroke-width="17" stroke-linecap="round"/><path d="M164 88C178 96 178 118 172 130" fill="none" stroke="#E8891C" stroke-width="10" stroke-linecap="round"/><g transform="rotate(-12 110 76)"><ellipse cx="110" cy="76" rx="19" ry="25" fill="#E8891C" stroke="#2B170A" stroke-width="4"/><ellipse cx="108" cy="78" rx="11" ry="15" fill="#F06A5E" opacity=".5"/></g><circle cx="153" cy="64" r="4.5" fill="#2B170A"/><circle cx="151.5" cy="62.4" r="1.6" fill="#fff"/><ellipse cx="158" cy="84" rx="6" ry="4" fill="#F06A5E" opacity=".75"/></svg>`;
 
 window.ask = {
   focus() { $('q').focus(); $('q').select(); },
-  // opened from the tab, the Gopu key or the tray: the whole box, with any note on top
-  full() { document.body.classList.remove('noteonly'); clearTimeout(foldT); },
-  async refresh() { saved = (await invoke('ask_state')).saved; chips(); note(); },
+  async refresh() { got(await invoke('ask_state')); },
 };
-invoke('ask_state').then(s => { $('pin').setAttribute('aria-pressed', s.pinned); saved = s.saved; chips(); note(); fit(); $('q').focus(); });
+// the saved asks, and a question the note asked (Prep me, a check-in), sent once the box is up
+function got(s) {
+  saved = s.saved; chips();
+  if (s.send) send(s.send.question, s.send.label || undefined);
+}
+invoke('ask_state').then(s => { $('pin').setAttribute('aria-pressed', s.pinned); got(s); fit(); $('q').focus(); });
 </script>
 </body></html>

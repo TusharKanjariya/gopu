@@ -1,0 +1,168 @@
+<!doctype html>
+<!-- The note (ask_ui.rs show_note): reminders that are due, "Remind you?" offers and check-ins, as small cards by the tab,
+     apart from the Ask Gopu box. Nothing is read or sent until a button is clicked. Ignored for a minute, it folds back
+     into the tab, which keeps glowing while a reminder is due; a click on the tab shows it again. -->
+<html lang="en"><head><meta charset="utf-8"><title>Gopu reminder</title>
+<style>
+  :root{color-scheme:light dark;--card:#f9f9f9;--line:#e5e5e5;--fline:#d1d1d1;--field:#fff;--text:#1b1b1b;--sub:#616161;--hover:#ececec;
+    --accent:#B2600B;--ring:#B2600B;--bad:#c42b1c}
+  @media (prefers-color-scheme:dark){:root{--card:#2b2b2b;--line:#3a3a3a;--fline:#4a4a4a;--field:#2f2f2f;--text:#f3f3f3;--sub:#a8a8a8;--hover:#333;
+    --accent:#E8891C;--ring:#E8891C;--bad:#ff99a4}}
+  html,body{margin:0;background:transparent;overflow:hidden;font:14px 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;color:var(--text)}
+  ::selection{background:#FFD29A;color:#1b1b1b}
+  #stack{display:flex;flex-direction:column;gap:8px;padding:10px 10px 12px}
+  .n{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 16px rgba(0,0,0,.14);padding:10px 12px;display:flex;gap:10px;
+    animation:in .2s cubic-bezier(.16,1,.3,1)}
+  @keyframes in{from{opacity:0;transform:translateX(8px)}}
+  .n>svg{width:22px;height:22px;flex:none;margin-top:1px}
+  .t{flex:1;min-width:0}
+  .t b{display:block;font-weight:600;overflow-wrap:anywhere}
+  .m{font-size:12px;color:var(--sub)}.m.miss{color:var(--text);font-weight:600}
+  .bb{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .n.small{align-items:center}.n.small .bb{margin:0;flex-wrap:nowrap}
+  button{font:inherit;font-size:12px;padding:4px 10px;min-height:26px;border-radius:4px;background:var(--field);border:1px solid var(--fline);color:var(--text);cursor:pointer}
+  button:hover{background:var(--hover)}
+  button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+  button.link{border:0;background:none;padding:0;min-height:0;color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+  .snz{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap}.snz[hidden]{display:none}
+  .more{font-size:12px;color:var(--sub);margin-top:10px;padding-top:8px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:baseline}
+  .more span{flex:1;min-width:0}.more b{display:inline;color:var(--text)}
+  .rest{display:flex;flex-direction:column;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+  .n{flex-wrap:wrap}.foot{flex-basis:100%;display:flex;justify-content:flex-end;margin-top:-2px}
+  .err{font-size:12px;color:var(--bad);margin-top:6px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (prefers-reduced-motion:reduce){.n{animation:none}}
+  @media (forced-colors:active){.n{border-color:CanvasText}button{border-color:ButtonText}}
+</style></head><body>
+<div id="stack"></div>
+<div id="say" class="sr" role="status"></div>
+<script>
+const invoke = window.__TAURI__.core.invoke;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// Gopu's side-view head (the Gopu Walk art in ui/overlay.html, ear set back so the face reads at 22 px)
+const HEAD = `<svg viewBox="78 32 112 112" aria-hidden="true"><circle cx="138" cy="72" r="34" fill="#E8891C" stroke="#2B170A" stroke-width="4"/><path d="M164 88C178 96 178 118 172 130" fill="none" stroke="#2B170A" stroke-width="17" stroke-linecap="round"/><path d="M164 88C178 96 178 118 172 130" fill="none" stroke="#E8891C" stroke-width="10" stroke-linecap="round"/><g transform="rotate(-12 110 76)"><ellipse cx="110" cy="76" rx="19" ry="25" fill="#E8891C" stroke="#2B170A" stroke-width="4"/><ellipse cx="108" cy="78" rx="11" ry="15" fill="#F06A5E" opacity=".5"/></g><circle cx="153" cy="64" r="4.5" fill="#2B170A"/><circle cx="151.5" cy="62.4" r="1.6" fill="#fff"/><ellipse cx="158" cy="84" rx="6" ry="4" fill="#F06A5E" opacity=".75"/></svg>`;
+
+let due = [], asks = [], saved = [], offer = null, offerT = null, offerLeft = 0, offerFrom = 0, fold = true, foldT = null, open = false;
+
+// the window's height follows the cards; with none left it hides (note_fit)
+function fit() { invoke('note_fit', { height: $('stack').offsetHeight, any: !!$('stack').children.length }); }
+new ResizeObserver(fit).observe($('stack'));
+
+const clock = t => {
+  const d = new Date(t * 1000), time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? time : d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + time;
+};
+function when(r) {
+  if (r.missed) return `<span class="m miss">Missed · was ${esc(clock(r.at))}</span>`;
+  const min = Math.round((r.at - Date.now() / 1000) / 60);
+  return `<span class="m">${esc(clock(r.at))}${min > 0 ? ` · in ${min} min` : ' · now'}</span>`;
+}
+// snooze choices: [label, Unix seconds]; "until it starts" only while there's time left before it
+function snoozes(r) {
+  const now = Math.floor(Date.now() / 1000), t = new Date(); t.setDate(t.getDate() + 1); t.setHours(9, 0, 0, 0);
+  return [['5 minutes', now + 300], ...(r.at > now + 60 ? [['Until it starts', r.at]] : []), ['30 minutes', now + 1800],
+    ['1 hour', now + 3600], ['Tomorrow 9 AM', Math.floor(t / 1000)]];
+}
+// one reminder: title, when, and its buttons
+const reminder = r => `<div data-id="${r.id}"><b>${esc(r.title)}</b>${when(r)}
+  <div class="bb">${r.missed ? `<button type="button" data-act="later" data-until="${Math.floor(Date.now() / 1000) + 3600}">Remind in 1 h</button>`
+    : `<button type="button" data-act="menu" aria-expanded="false">Snooze ▾</button>`}<button type="button" data-act="prep">Prep me</button><button type="button" data-act="done">Done</button>
+    ${r.missed ? '' : `<div class="snz" hidden>${snoozes(r).map(([l, u]) => `<button type="button" data-act="later" data-until="${u}">${l}</button>`).join('')}</div>`}</div></div>`;
+
+function draw() {
+  const cards = [];
+  // due reminders fold into one card: the first, then "+N more" until Show
+  if (due.length) {
+    const [first, ...rest] = due;
+    cards.push(`<div class="n">${HEAD}<div class="t">${reminder(first)}
+      ${rest.length ? (open ? `<div class="rest">${rest.map(reminder).join('')}</div>`
+        : `<div class="more"><span>+${rest.length} more: ${rest.map(r => `${r.missed ? '<b>Missed</b> · ' : ''}${esc(r.title)}`).join(', ')}</span><button type="button" class="link" data-act="open">Show</button></div>`) : ''}</div></div>`);
+  }
+  // a plan spotted in the reply just written: offered once, gone after 15 s
+  if (offer) {
+    const at = Math.floor(new Date(`${offer.date}T${offer.time}`).getTime() / 1000);
+    cards.push(`<div class="n small">${HEAD}<div class="t"><b>Remind you?</b><span class="m">${esc(offer.title)} · ${esc(clock(at))}</span><div class="err" id="offerErr" hidden></div></div>
+      <div class="bb"><button type="button" data-act="offer-add" data-at="${at}">Add</button><button type="button" data-act="offer-no">No</button></div></div>`);
+  }
+  // check-ins: each offers its saved ask
+  for (const name of asks) {
+    if (saved.some(a => a.name === name)) cards.push(`<div class="n small">${HEAD}<div class="t"><b>Time for ★ ${esc(name)}</b></div>
+      <div class="bb"><button type="button" data-act="eod" data-name="${esc(name)}">Run it</button><button type="button" data-act="noeod" data-name="${esc(name)}">Not now</button></div></div>`);
+  }
+  $('stack').innerHTML = cards.join('');
+  // the way to the box while a note is up (the tab click shows the note)
+  $('stack').lastElementChild?.insertAdjacentHTML('beforeend', '<div class="foot"><button type="button" class="link" data-act="ask">Open Ask Gopu</button></div>');
+  fit();
+}
+
+// "Remind you?" lasts 15 s, but the clock stops while the pointer or focus is on the note
+function offerClock() {
+  clearTimeout(offerT);
+  if (!offer || $('stack').matches(':hover, :focus-within')) return;
+  offerFrom = Date.now();
+  offerT = setTimeout(() => { offer = null; draw(); }, offerLeft);
+}
+const offerHold = () => { if (offer && offerT) { clearTimeout(offerT); offerT = null; offerLeft = Math.max(3000, offerLeft - (Date.now() - offerFrom)); } };
+// ignored for a minute, the note folds back into the tab (not with the taskbar anchor: there's no tab to fold into)
+function foldClock() { clearTimeout(foldT); if (fold && !$('stack').matches(':hover, :focus-within')) foldT = setTimeout(() => invoke('note_close'), 60000); }
+const hold = () => { offerHold(); clearTimeout(foldT); };
+const resume = () => { offerClock(); foldClock(); };
+$('stack').addEventListener('mouseenter', hold); $('stack').addEventListener('focusin', hold);
+$('stack').addEventListener('mouseleave', resume); $('stack').addEventListener('focusout', resume);
+
+$('stack').addEventListener('click', async e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const act = b.dataset.act, id = +b.closest('[data-id]')?.dataset.id;
+  if (act === 'open') { open = true; return draw(); }
+  if (act === 'ask') return invoke('note_ask', { question: null, label: null });
+  // Prep me: what memory knows about it, in the box; the reminder stays until Done
+  if (act === 'prep') {
+    const r = due.find(x => x.id === id);
+    return invoke('note_ask', { question: `Prep me for "${r.title}": what do I know about it, what was said last, and anything I promised?`, label: 'Prep: ' + r.title });
+  }
+  if (act === 'menu') { const m = b.parentElement.querySelector('.snz'); m.toggleAttribute('hidden'); return b.setAttribute('aria-expanded', !m.hidden); }
+  if (act === 'offer-add') {
+    try { await invoke('reminder_save', { id: null, title: offer.title, at: +b.dataset.at, early: offer.early }); }
+    catch (err) { const m = $('offerErr'); m.textContent = String(err); m.hidden = false; return fit(); }
+  }
+  if (act === 'offer-add' || act === 'offer-no') { offer = null; clearTimeout(offerT); return draw(); }
+  try {
+    if (act === 'done') await invoke('reminder_done', { id });
+    if (act === 'later') await invoke('reminder_snooze', { id, until: +b.dataset.until });
+  } catch (err) { return say(`Couldn't do that: ${err}`); }
+  if (act === 'done' || act === 'later') due = due.filter(r => r.id !== id);
+  if (act === 'eod') { const a = saved.find(x => x.name === b.dataset.name); asks = asks.filter(x => x !== a.name); invoke('note_ask', { question: a.text, label: '★ ' + a.name }); }
+  if (act === 'noeod') asks = asks.filter(x => x !== b.dataset.name);
+  draw();
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const menu = document.querySelector('.snz:not([hidden])');
+  if (menu) { menu.hidden = true; menu.parentElement.querySelector('[data-act=menu]')?.setAttribute('aria-expanded', false); fit(); }
+  else invoke('note_close');
+});
+// Narrator hears what came in, once
+const say = text => { $('say').textContent = ''; setTimeout(() => $('say').textContent = text, 50); };
+
+window.note = {
+  // what's new since the last look: due reminders (all of them), check-ins and an offer (given once each)
+  async refresh() {
+    let n, st;
+    try { [n, st] = await Promise.all([invoke('ask_note'), invoke('ask_state')]); } catch (e) { return; }
+    saved = st.saved;
+    const fresh = n.due.filter(r => !due.some(d => d.id === r.id));
+    due = n.due;
+    asks = [...new Set([...asks, ...n.asks])];
+    if (n.offer) { offer = n.offer; offerLeft = 15000; offerClock(); }
+    fold = n.fold;
+    draw();
+    foldClock();
+    const heard = [...fresh.map(r => `Reminder: ${r.title}`), ...(n.offer ? [`Remind you? ${n.offer.title}`] : []), ...n.asks.map(a => `Time for ${a}`)];
+    if (heard.length) say(heard.join('. '));
+  },
+};
+note.refresh();
+</script>
+</body></html>

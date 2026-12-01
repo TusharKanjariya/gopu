@@ -39,6 +39,7 @@ Meet Gopu: a friendly, open-source AI memory companion for your desktop. Gopu is
 - Dark text: `#493527`
 - Recommended fonts: Nunito, Quicksand, or a similarly friendly rounded sans-serif (subject to license review)
 - Artwork: `gopu-elephant.svg` (editable vector source; front-facing, so not for public use under brand decision 13). The side-view Gopu used in the app is drawn in code (`apps/desktop/ui/overlay.html`).
+- Glyph: `gopu-glyph.svg`, Gopu's side-view head cropped from that art (ear set back so it reads at 16 px), with PNGs at 16, 32 and 256 px. It is the app icon (`apps/desktop/icons/icon.png` 128 px and `icon.ico` 16 to 256 px, each size rendered from the vector in VectorCraft) and the small head in Ask, the reminder note and the screen-edge tab (2026-12-01).
 
 ## Example website hero
 

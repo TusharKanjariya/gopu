@@ -2,13 +2,16 @@
 <!-- The overlay: the Gopu Walk, driven by the real run (apps/desktop/src/main.rs calls window.gopu.*).
      Art, poses, spring trunk and timings ported from prototype/gopu-key.html (brand decision 15).
      The window spans the field's width during a run; #wrap's top edge is the line Gopu stands on (y = BORDER_Y). -->
-<html><head><meta charset="utf-8"><style>
-  html,body{margin:0;background:transparent;overflow:hidden;user-select:none;font-family:'Segoe UI',system-ui,sans-serif}
+<html lang="en"><head><meta charset="utf-8"><style>
+  html,body{margin:0;background:transparent;overflow:hidden;user-select:none;font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif}
   #wrap{position:absolute;left:0;right:0;top:70px;height:0}
   /* Gopu's speech bubble: the only status UI */
   .bub{position:absolute;z-index:5;white-space:nowrap;background:#fff;border:1px solid #e6d5bf;border-radius:10px 10px 10px 3px;box-shadow:0 3px 10px #0000000f;
-    padding:3px 8px;font-size:11.5px;color:#493527;opacity:0;transform:translateY(4px) scale(.92);transform-origin:0 100%;transition:opacity .18s cubic-bezier(.2,.8,.2,1),transform .22s cubic-bezier(.25,1.4,.45,1)}
+    padding:3px 9px;font-size:12px;color:#493527;opacity:0;transform:translateY(4px) scale(.92);transform-origin:0 100%;transition:opacity .18s cubic-bezier(.2,.8,.2,1),transform .22s cubic-bezier(.25,1.4,.45,1)}
   .bub.on{opacity:1;transform:none}.bub b{color:#B2600B;font-weight:600}
+  /* on a dark field the bubble goes dark too; the saffron stays the brand mark */
+  @media (prefers-color-scheme:dark){.bub{background:#2b2b2b;border-color:#4a3218;color:#f3f3f3;box-shadow:0 3px 10px rgba(0,0,0,.35)}.bub b{color:#E8891C}}
+  @media (forced-colors:active){.bub{border-color:CanvasText}}
   .bub .dots i{display:inline-block;width:3px;height:3px;margin-left:2px;border-radius:50%;background:#E8891C;animation:dot 1.2s ease-in-out infinite;vertical-align:middle}
   .bub .dots i:nth-child(2){animation-delay:.15s}.bub .dots i:nth-child(3){animation-delay:.3s}
   @keyframes dot{0%,60%,100%{opacity:.25;transform:none}30%{opacity:1;transform:translateY(-2px)}}
@@ -88,7 +91,7 @@ window.gopu={
   async done(){const r=run;while(g.walking())await sleep(50);if(r!==run)return;
     set('done');g.say('<b>Done!</b>');g.look('lk-r');await hop();later(1600)},
   stopped(wrote){set('done');g.look('lk-d');g.say(wrote?'Stopped. Ctrl+Z undoes it.':'Stopped.');later(1600)},
-  error(){set('error');g.look('droop lk-d');g.pose({rot:-7});g.say('Oops. Your draft is safe.');later(2400)},
+  error(){set('error');g.look('droop lk-d');g.pose({rot:-7});g.say('Oops. Your draft is safe.');later(4000)},
   // a lasting preference saved as a style rule (after any writing finishes)
   async remembered(rule){const r=run;while(g.walking())await sleep(50);if(r!==run)return;
     const t=document.createElement('span');t.textContent=rule;

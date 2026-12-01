@@ -2,10 +2,11 @@
 <!-- The tab Ask Gopu waits in (src/anchor.rs). Stuck to a screen edge it's a warm dark tab whose ends flow into the
      edge; dropped mid-screen it's a glass capsule. Click: open or fold the box. Drag: it floats, leans toward an edge
      it comes near, and sticks with a stretch-and-settle. -->
-<html><head><meta charset="utf-8"><title>Ask Gopu</title>
+<html lang="en"><head><meta charset="utf-8"><title>Ask Gopu</title>
 <style>
-  :root{--tab:#2B170A;--tab-hover:#3d2210;--glass:rgba(255,248,240,.62);--glass-edge:rgba(43,23,10,.28);--ring:#E8891C}
-  @media (prefers-color-scheme:dark){:root{--glass:rgba(43,30,20,.62);--glass-edge:rgba(255,220,180,.28)}}
+  :root{--tab:#2B170A;--tab-hover:#3d2210;--glass:rgba(255,248,240,.62);--glass-edge:rgba(43,23,10,.45);--ring:#E8891C}
+  @media (prefers-color-scheme:dark){:root{--glass:rgba(43,30,20,.62);--glass-edge:rgba(255,220,180,.45)}
+    #shape{stroke:rgba(255,220,180,.4);stroke-width:1}}
   html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;cursor:pointer}
   #svg{display:block;width:100%;height:100%;overflow:visible}
   #shape{fill:var(--tab);transition:d .42s cubic-bezier(.3,1.6,.5,1)}
@@ -27,14 +28,7 @@
 </style></head><body>
 <svg id="svg" aria-hidden="true">
   <g id="body"><path id="shape"/>
-    <g id="head"><svg id="face" viewBox="0 0 64 64" width="22" height="22">
-      <path d="M20 18C10 12 1 18 2 30c1 10 9 14 18 10Z" fill="#E8891C" stroke="#2B170A" stroke-width="3.5" stroke-linejoin="round"/>
-      <path d="M44 18c10-6 19 0 18 12-1 10-9 14-18 10Z" fill="#E8891C" stroke="#2B170A" stroke-width="3.5" stroke-linejoin="round"/>
-      <circle cx="32" cy="28" r="17" fill="#E8891C" stroke="#2B170A" stroke-width="3.5"/>
-      <circle cx="25" cy="26" r="2.6" fill="#2B170A"/><circle cx="39" cy="26" r="2.6" fill="#2B170A"/>
-      <path d="M32 32C32 42 31 50 37 53c4 2 8-1 7-5" fill="none" stroke="#2B170A" stroke-width="10" stroke-linecap="round"/>
-      <path d="M32 32C32 42 31 50 37 53c4 2 8-1 7-5" fill="none" stroke="#E8891C" stroke-width="4" stroke-linecap="round"/>
-    </svg></g>
+    <g id="head"><svg id="face" viewBox="78 32 112 112" width="22" height="22"><circle cx="138" cy="72" r="34" fill="#E8891C" stroke="#2B170A" stroke-width="4"/><path d="M164 88C178 96 178 118 172 130" fill="none" stroke="#2B170A" stroke-width="17" stroke-linecap="round"/><path d="M164 88C178 96 178 118 172 130" fill="none" stroke="#E8891C" stroke-width="10" stroke-linecap="round"/><g transform="rotate(-12 110 76)"><ellipse cx="110" cy="76" rx="19" ry="25" fill="#E8891C" stroke="#2B170A" stroke-width="4"/><ellipse cx="108" cy="78" rx="11" ry="15" fill="#F06A5E" opacity=".5"/></g><circle cx="153" cy="64" r="4.5" fill="#2B170A"/><circle cx="151.5" cy="62.4" r="1.6" fill="#fff"/><ellipse cx="158" cy="84" rx="6" ry="4" fill="#F06A5E" opacity=".75"/></svg></g>
   </g>
 </svg>
 <script>

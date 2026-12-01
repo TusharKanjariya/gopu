@@ -332,10 +332,15 @@ pub fn done(app: &AppHandle) {
     }
 }
 
-/// A click on the tab or a left-click on the tray icon: opens the box, or folds it away when it's showing.
+/// A click on the tab or a left-click on the tray icon: folds the box away when it's showing; else shows (or folds) a
+/// waiting reminder note; else opens the box.
 pub fn toggle(app: &AppHandle) {
     let showing = app.get_webview_window("ask").is_some_and(|w| w.is_visible().unwrap_or(false));
-    if showing { crate::ask_ui::close(app) } else { crate::ask_ui::open(app) }
+    if showing {
+        crate::ask_ui::close(app)
+    } else if !crate::ask_ui::note_click(app) {
+        crate::ask_ui::open(app)
+    }
 }
 
 // ---------------------------------------------------------------- commands for ui/anchor.html
