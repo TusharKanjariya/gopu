@@ -82,12 +82,19 @@ cd apps/desktop && npx @tauri-apps/cli@2 build   # the installer
 
 ## Status
 
-0.2.2 is a **preview**: Windows only, English interface, and settings or memory formats may change between 0.x
-versions. See [known issues](https://github.com/TusharKanjariya/gopu/issues). macOS is next.
+0.2.2 is a **preview** with an English interface, and settings or memory formats may change between 0.x versions.
+See [known issues](https://github.com/TusharKanjariya/gopu/issues).
+
+| Platform | Status |
+|---|---|
+| Windows 10 and 11 | Tested, released |
+| macOS | Testing in progress |
+| Linux | Testing in progress |
 
 ## Contributing
 
-Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Security problems go through
+Pull requests and contributions are welcome: macOS and Linux ports, fixes, translations, or a bug report from your
+own setup. See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems go through
 [SECURITY.md](SECURITY.md).
 
 ## Licence

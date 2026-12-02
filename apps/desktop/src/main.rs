@@ -244,6 +244,17 @@ fn tap(overlay: &WebviewWindow, field: &Field) {
             println!("  stopped mid-write");
             stage.js("gopu.stopped(true)");
         }
+        Err(e) if e.starts_with(assist::MISSING) => {
+            // a one-value field (a link, an email) needs a detail Gopu doesn't have: say where it goes, write nothing
+            let what = &e[assist::MISSING.len()..];
+            println!("  not written: missing {what:?}");
+            let say = if what.is_empty() {
+                "I don't have that detail. Add it in Settings → You, then tap me again.".to_string()
+            } else {
+                format!("I don't know {what}. Add it in Settings → You, then tap me again.")
+            };
+            stage.js(&format!("gopu.note({})", serde_json::json!(say)));
+        }
         Err(e) => {
             println!("  not written: {e}");
             match gopu_core::llm::problem(&e) {
