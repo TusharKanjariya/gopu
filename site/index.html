@@ -78,27 +78,34 @@ kbd{font:600 .82em var(--text);padding:.12em .5em;border:1px solid #E3D6C6;borde
 @media (max-width:760px){.nav-links{display:none}}
 
 /* hero */
-.hero{text-align:center;padding-top:112px;padding-bottom:64px}
+.hero{text-align:center;padding-top:88px;padding-bottom:64px}
 .title-wrap{position:relative;display:inline-block;margin-top:24px}
 h1{font-size:clamp(46px,7.6vw,92px);line-height:.98;font-weight:650;letter-spacing:-.04em}
 h1 .l2{display:inline-block}
-.gopu{position:absolute;bottom:100%;left:0;width:64px;height:55px;padding:0;border:0;background:none;cursor:pointer;margin-bottom:-14px;z-index:2}
+/* line two is drawn as a text box: the box Gopu lands on and writes into, like the real Gopu key */
+h1 .field{display:inline-block;position:relative;margin-top:64px;padding:.08em .32em .13em;border:2px solid #E6D8C6;border-radius:.24em;background:#fff;box-shadow:0 1px 2px rgba(43,23,10,.05),0 18px 40px -24px rgba(122,62,6,.35);transition:border-color .35s var(--ease),box-shadow .35s var(--ease)}
+h1 .field.on{border-color:var(--saffron);box-shadow:0 0 0 .08em rgba(232,137,28,.16),0 18px 40px -24px rgba(122,62,6,.35)}
+h1 .caret{display:inline-block;width:.055em;height:.78em;margin-left:.05em;vertical-align:-.04em;border-radius:2px;background:var(--saffron);opacity:0}
+h1 .field.on .caret{opacity:1;animation:caret 1.05s steps(1) infinite}
+h1 .field.writing .caret{opacity:0;animation:none}
+@keyframes caret{50%{opacity:0}}
+.gopu{position:absolute;top:0;left:0;width:64px;height:55px;z-index:2}
 .gopu-btn{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer;border-radius:8px}
 .gopu svg{display:block;width:100%;height:100%;overflow:visible}
-.gopu .body{transform-origin:50% 100%;transform-box:fill-box}
-.gopu .ear{transform-box:fill-box;transform-origin:70% 10%;transition:transform .3s ease-in-out}
-.gopu .eye{transform-box:fill-box;transform-origin:50% 50%;animation:blink 4.2s infinite}
-.gopu.perk .ear{transform:rotate(-16deg)}
-.gopu.think .ear{animation:twitch 1.2s ease-in-out infinite}
-.gopu.walk .near,.gopu.walk .far{transform-box:fill-box;animation:step .26s infinite}.gopu.walk .far{animation-delay:.13s}
-.gopu.hop .body{animation:hop .5s var(--ease)}
+.rig .body{transform-origin:50% 100%;transform-box:fill-box}
+.rig .ear{transform-box:fill-box;transform-origin:70% 10%;transition:transform .3s ease-in-out}
+.rig .eye{transform-box:fill-box;transform-origin:50% 50%;animation:blink 4.2s infinite}
+.rig.perk .ear{transform:rotate(-16deg)}
+.rig.think .ear{animation:twitch 1.2s ease-in-out infinite}
+.rig.walk .near,.rig.walk .far{transform-box:fill-box;animation:step .26s infinite}.rig.walk .far{animation-delay:.13s}
+.rig.hop .body{animation:hop .5s var(--ease)}
 @keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
 @keyframes step{50%{transform:translateY(-6px)}}
 @keyframes twitch{0%,70%,100%{transform:none}82%{transform:rotate(-9deg)}}
 @keyframes hop{0%{transform:scale(1.06,.9)}45%{transform:translateY(-14px) scale(.97,1.05)}80%{transform:scale(1.05,.93)}100%{transform:none}}
-.bubble{position:absolute;left:40px;bottom:52px;white-space:nowrap;background:#fff;border:1px solid #EADBC7;border-radius:11px 11px 11px 3px;padding:4px 10px;font:500 13px var(--text);color:#493527;box-shadow:0 4px 12px -4px rgba(43,23,10,.18);opacity:0;transform:translateY(4px) scale(.92);transform-origin:0 100%;transition:opacity .2s var(--ease),transform .25s cubic-bezier(.25,1.4,.45,1);pointer-events:none}
+.bubble{position:absolute;left:calc(100% - 4px);bottom:20px;white-space:nowrap;background:#fff;border:1px solid #EADBC7;border-radius:11px 11px 11px 3px;padding:4px 10px;font:500 13px var(--text);color:#493527;box-shadow:0 4px 12px -4px rgba(43,23,10,.18);opacity:0;transform:translateY(4px) scale(.92);transform-origin:0 100%;transition:opacity .2s var(--ease),transform .25s cubic-bezier(.25,1.4,.45,1);pointer-events:none}
 .bubble.on{opacity:1;transform:none}
-.bubble.flip{left:auto;right:40px;border-radius:11px 11px 3px 11px;transform-origin:100% 100%}
+.bubble.flip{left:auto;right:calc(100% - 4px);border-radius:11px 11px 3px 11px;transform-origin:100% 100%}
 .bubble b{color:var(--saffron-deep);font-weight:600}
 .lede{max-width:560px;margin:28px auto 0;font-size:19.5px;line-height:1.55;color:var(--ink-2)}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:36px}
@@ -247,13 +254,90 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:40px}
 .cols a{text-decoration:none;color:var(--ink-2)}
 .cols a:hover{color:var(--ink);text-decoration:underline}
 
+
+/* 1 try the key */
+.try{margin:22px 0 0;font-size:14.5px;color:var(--ink-3)}
+.key{font:600 13px var(--text);color:var(--ink);padding:4px 10px;margin:0 4px;border:1px solid #E3D6C6;border-bottom-width:3px;border-radius:8px;background:#fff;cursor:pointer;transition:transform .08s,border-width .08s}
+.key:hover{border-color:var(--saffron)}
+.key.down{transform:translateY(2px);border-bottom-width:1px}
+@media (hover:none){.try{display:none}}
+
+/* 3 the trail: a line on the nav's bottom edge that fills as you scroll, mini Gopu walking on it */
+.trail{position:absolute;left:0;right:0;bottom:-1px;height:2px;pointer-events:none;opacity:0;transition:opacity .3s}
+.nav.walking .trail{opacity:1}
+.trail-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--saffron);border-radius:0 2px 2px 0}
+.walker{position:absolute;bottom:1px;left:0;width:30px;height:26px;will-change:transform}
+.walker svg{display:block;width:100%;height:100%;overflow:visible;transition:transform .2s}
+.walker.back svg{transform:scaleX(-1)}
+.trail-bub{position:absolute;bottom:8px;left:0;white-space:nowrap;background:#fff;border:1px solid #EADBC7;border-radius:9px 9px 9px 3px;padding:2px 8px;font:500 12px var(--text);color:#493527;box-shadow:0 3px 10px -4px rgba(43,23,10,.2);opacity:0;transform:translateY(3px);transition:opacity .2s,transform .25s var(--ease)}
+.trail-bub.on{opacity:1;transform:none}
+
+/* 4 peek over a section's top edge */
+.privacy,.closing-panel{position:relative}
+.peek{position:absolute;bottom:100%;right:12%;width:58px;height:46px;overflow:hidden;pointer-events:none}
+.peek img{display:block;width:58px;height:58px;transform:translateY(100%);transition:transform .7s var(--ease)}
+.peek.up img{transform:translateY(16%) rotate(-4deg)}
+.closing-panel .peek{right:16%}
+
+/* 5 icon set: one stroke, saffron for the part that moves; plays when it scrolls in and on hover */
+.ico{width:44px;height:44px;padding:9px;flex:none;border-radius:12px;background:#fff;border:1px solid var(--line);overflow:visible;transition:border-color .3s}
+.ico *{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ico .a{stroke:var(--saffron)}
+.play .ico{border-color:#F3C48E}
+.ico .draw{stroke-dasharray:16;stroke-dashoffset:16;transition:stroke-dashoffset .8s var(--ease)}
+.ico .draw.d2{transition-delay:.25s}
+.play .ico .draw{stroke-dashoffset:0}
+.ico .wave{transition:opacity .4s}.play .ico .wave{opacity:0;transition-delay:.15s}
+.ico .slide{transition:transform .5s var(--ease)}.play .ico .slide{transform:translateX(3px)}
+.ico .sel{fill:#FFE0B5;stroke:none;transform-box:fill-box;transform-origin:0 50%;transform:scaleX(.15);transition:transform .6s var(--ease)}.play .ico .sel{transform:none}
+.ico .spread-l,.ico .spread-r{transition:transform .5s var(--ease)}.play .ico .spread-l{transform:translateX(-2px)}.play .ico .spread-r{transform:translateX(2px)}
+.ico .press{transition:transform .15s .3s}.play .ico .press{transform:translateY(1.5px)}
+.jobs .if{display:flex;flex-direction:column;gap:12px}
+.facts .ico-row{display:grid;grid-template-columns:44px 1fr;gap:18px}
+
+/* 6 privacy ticks draw one after another */
+.ledger li{display:flex;gap:12px;align-items:flex-start}
+.tick{width:18px;height:18px;flex:none;margin-top:3px}
+.tick path{fill:none;stroke:var(--saffron-deep);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .5s var(--ease);transition-delay:calc(var(--i) * .18s)}
+.ledger.play .tick path{stroke-dashoffset:0}
+
+/* 7 mini Gopu hops onto Download */
+.dl{position:relative;display:inline-flex}
+.hopper{position:absolute;right:18px;bottom:100%;width:38px;height:33px;margin-bottom:-4px;opacity:0;transform:translateY(-12px);transition:opacity .2s,transform .4s var(--ease);pointer-events:none}
+.hopper svg{display:block;width:100%;height:100%;overflow:visible}
+.hop-bub{position:absolute;left:calc(100% - 20px);bottom:calc(100% + 10px);white-space:nowrap;background:#fff;border:1px solid #EADBC7;border-radius:9px 9px 9px 3px;padding:2px 8px;font:500 12px var(--text);color:#493527;opacity:0;transform:translateY(3px);transition:opacity .2s .25s,transform .25s .25s var(--ease);pointer-events:none}
+.dl:hover .hopper,.dl:focus-within .hopper{opacity:1;transform:none}
+.dl:hover .hop-bub,.dl:focus-within .hop-bub{opacity:1;transform:none}
+.dl:hover .hopper .body,.dl:focus-within .hopper .body{animation:hop .5s .12s var(--ease)}
+
+/* 8 Gopu naps in the footer and wakes on hover, focus or a click */
+.nap-wrap{position:relative;display:inline-block;margin-top:18px}
+.nap{display:block;width:76px;height:66px;padding:0;border:0;background:none;cursor:pointer;border-radius:10px}
+.nap svg{display:block;width:100%;height:100%;overflow:visible}
+.nap .eye{display:none}
+.nap-wrap:hover .shut,.nap-wrap.awake .shut,.nap:focus-visible .shut{display:none}
+.nap-wrap:hover .eye,.nap-wrap.awake .eye,.nap:focus-visible .eye{display:inline}
+.nap .body{transition:transform .3s var(--ease);transform:translateY(2px) scaleY(.97)}
+.nap-wrap:hover .nap .body,.nap-wrap.awake .nap .body,.nap:focus-visible .body{transform:none}
+.zz{position:absolute;left:62px;top:-2px;font:700 14px var(--display);color:var(--saffron-deep);pointer-events:none}
+.zz i{position:absolute;font-style:normal;opacity:0;animation:zz 2.7s infinite}.zz i:nth-child(2){animation-delay:.9s}.zz i:nth-child(3){animation-delay:1.8s;font-size:17px}
+@keyframes zz{0%{opacity:0;transform:translate(0,6px) scale(.7)}30%{opacity:1}100%{opacity:0;transform:translate(12px,-20px) scale(1.1)}}
+.nap-wrap:hover .zz,.nap-wrap.awake .zz,.nap-wrap:focus-within .zz{display:none}
+
+/* 10 sources show where a line came from */
+.src{position:relative;cursor:help;transition:background .2s;outline-offset:1px}
+.src:hover,.src:focus-visible{background:#FBE9D6}
+.tip{position:absolute;bottom:calc(100% + 7px);left:50%;transform:translate(-50%,4px);background:#2B170A;color:#fff;border-radius:6px;padding:4px 8px;font-size:11px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .18s,transform .22s var(--ease);z-index:3}
+.src:hover .tip,.src:focus-visible .tip{opacity:1;transform:translate(-50%,0)}
+
 @media (max-width:600px){
   .hero{padding-top:84px;padding-bottom:48px}
   .lede{font-size:17.5px}
   section{padding:88px 0}
   .closing-panel{padding:80px 20px}
-  .gopu{width:48px;height:41px;margin-bottom:-6px}
-  .bubble{left:30px;bottom:40px}.bubble.flip{left:auto;right:30px}
+  .gopu{width:48px;height:41px}
+  h1 .field{margin-top:50px;border-width:1.5px}
+  .bubble{bottom:12px}
   .card{font-size:11px}.ask{left:4%;right:4%;bottom:5%;padding:9px}.note,.prep{width:72%;right:5%}.chips{display:none}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
@@ -273,12 +357,13 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:40px}
     </nav>
     <a class="btn btn-ink btn-sm" href="https://github.com/TusharKanjariya/gopu/releases/latest">Download</a>
   </div>
+  <div class="trail" aria-hidden="true"><i class="trail-fill" id="trailFill"></i><div class="walker rig" id="walker"></div><span class="trail-bub" id="trailBub"></span></div>
 </header>
 
 <main id="main">
   <div class="wrap hero" id="top">
     <div class="title-wrap" id="titleWrap">
-      <div class="gopu" id="gopu"><button class="gopu-btn" id="gopuBtn" type="button" aria-label="Replay: watch Gopu write">
+      <div class="gopu rig" id="gopu"><button class="gopu-btn" id="gopuBtn" type="button" aria-label="Replay: watch Gopu write">
         <svg viewBox="0 -20 210 180" aria-hidden="true">
           <g class="body">
             <g class="far"><rect x="64" y="108" width="20" height="32" rx="9" fill="#B2600B" stroke="#2B170A" stroke-width="4"/><rect x="116" y="108" width="20" height="32" rx="9" fill="#B2600B" stroke="#2B170A" stroke-width="4"/></g>
@@ -296,14 +381,15 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:40px}
         </svg></button>
         <span class="bubble" id="bubble" aria-hidden="true"></span>
       </div>
-      <h1>Tap one key.<br><span class="l2" id="line2"><span class="hl">Gopu writes</span> the rest.</span></h1>
+      <h1>Tap one key.<br><span class="field" id="field"><span class="l2" id="line2"><span class="hl">Gopu writes</span> the rest.<i class="caret" aria-hidden="true"></i></span></span></h1>
     </div>
+    <p class="try" id="try">Try it now: tap <button class="key" id="tryKey" type="button">Right Ctrl</button> on your keyboard</p>
     <p class="lede">Click into any text box and tap <kbd>Right Ctrl</kbd>. Gopu reads what's on your screen and drafts the reply, polishes your draft, or does what you asked.</p>
     <div class="ctas">
-      <a class="btn btn-ink" href="https://github.com/TusharKanjariya/gopu/releases/latest">
+      <span class="dl"><a class="btn btn-ink" href="https://github.com/TusharKanjariya/gopu/releases/latest">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5.1 10.4 4v7.3H3zM11.3 3.9 21 2.5v8.8h-9.7zM3 12.2h7.4v7.3L3 18.4zm8.3 0H21v8.8l-9.7-1.4z"/></svg>
         Download for Windows
-      </a>
+      </a><span class="hopper rig" aria-hidden="true"></span><span class="hop-bub" aria-hidden="true">Let's go!</span></span>
       <a class="btn btn-line" href="https://github.com/TusharKanjariya/gopu">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
         View on GitHub
@@ -316,7 +402,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:40px}
     </div>
   </div>
 
-  <div class="stage-sec" id="how">
+  <div class="stage-sec" id="how" data-name="How it works">
     <div class="wrap" style="padding:0">
       <div class="stage" id="stage">
         <div class="win">
@@ -332,9 +418,9 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:40px}
               <div class="ans">
                 <strong>Work report, Tue 1 Dec</strong>
                 <ul>
-                  <li>Acme ERP: fixed PO lines splitting when detached from an invoice.<span class="src" aria-label="source 4">4</span></li>
-                  <li>Acme ERP: client call on returns, rework and rejection.<span class="src" aria-label="source 2">2</span></li>
-                  <li>Website: published the new article images with alt text.<span class="src" aria-label="source 3">3</span></li>
+                  <li>Acme ERP: fixed PO lines splitting when detached from an invoice.<span class="src" tabindex="0">4<span class="tip">Outlook · RE: PO split on invoices · 10:42</span></span></li>
+                  <li>Acme ERP: client call on returns, rework and rejection.<span class="src" tabindex="0">2<span class="tip">Teams · Call with Anna · 14:05</span></span></li>
+                  <li>Website: published the new article images with alt text.<span class="src" tabindex="0">3<span class="tip">Chrome · Media library · 16:20</span></span></li>
                 </ul>
               </div>
               <div class="row"><span class="mini">Copy</span><span class="mini">Edit format</span><span class="meta">From 9 windows, 09:12–18:40</span></div>
@@ -357,9 +443,9 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:40px}
               <div class="you">Prep: Call with Anna (Acme)</div>
               <strong>Before the call</strong>
               <ul>
-                <li>She needs the November invoice by Friday.<span class="src" aria-label="source 1">1</span></li>
-                <li>Open: you said you'd send the revised quote.<span class="src" aria-label="source 2">2</span></li>
-                <li>The launch moved to Thursday.<span class="src" aria-label="source 3">3</span></li>
+                <li>She needs the November invoice by Friday.<span class="src" tabindex="0">1<span class="tip">Outlook · Anna: November invoice · Mon</span></span></li>
+                <li>Open: you said you'd send the revised quote.<span class="src" tabindex="0">2<span class="tip">Teams · Chat with Anna · Tue</span></span></li>
+                <li>The launch moved to Thursday.<span class="src" tabindex="0">3<span class="tip">Slack · #launch · Wed</span></span></li>
               </ul>
               <span class="meta">From 3 windows and Anna's page</span>
             </div>
@@ -381,17 +467,17 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:40px}
     <div class="apps"><span>Outlook</span><span>Teams</span><span>Slack</span><span>Gmail</span><span>Word</span><span>Chrome</span><span>Edge</span></div>
   </div>
 
-  <section>
+  <section id="jobs" data-name="Four jobs">
     <div class="wrap jobs">
       <div class="sec-head">
         <h2>It sees the box you're in <span class="hl">and picks the job.</span></h2>
         <p>No prompt to write and no window to switch to. The same key does four different things.</p>
       </div>
       <ol>
-        <li><span class="if">The box is empty</span><div><h3>It drafts the reply</h3><p>From the message, thread or page on your screen.</p></div></li>
-        <li><span class="if">You wrote a draft</span><div><h3>It polishes it</h3><p>Fixes the rough edges and keeps it sounding like you.</p></div></li>
-        <li><span class="if">You typed an instruction</span><div><h3>It does what you said</h3><p>"Make this shorter." "Say no politely." "Translate to Hindi."</p></div></li>
-        <li><span class="if">You selected some text</span><div><h3>It rewrites just that</h3><p>Only the words you picked change. The rest stays put.</p></div></li>
+        <li class="ico-row"><span class="if"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path class="draw a" d="M6 10.5h11"/><path class="draw d2 a" d="M6 14h6"/></svg>The box is empty</span><div><h3>It drafts the reply</h3><p>From the message, thread or page on your screen.</p></div></li>
+        <li class="ico-row"><span class="if"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path class="wave a" d="M5.5 12.5c1.6-2.4 2.6 2.4 4.2 0s2.6 2.4 4.2 0 2.6 2.4 4.2 0"/><path class="draw a" d="M5.5 12.5h13"/></svg>You wrote a draft</span><div><h3>It polishes it</h3><p>Fixes the rough edges and keeps it sounding like you.</p></div></li>
+        <li class="ico-row"><span class="if"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><g class="slide"><path class="a" d="M7 12h7.5M12 9l3 3-3 3"/></g></svg>You typed an instruction</span><div><h3>It does what you said</h3><p>"Make this shorter." "Say no politely." "Translate to Hindi."</p></div></li>
+        <li class="ico-row"><span class="if"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><rect class="sel" x="6" y="10" width="12" height="4" rx="1"/><path d="M6 12h12" style="stroke-width:1.2"/></svg>You selected some text</span><div><h3>It rewrites just that</h3><p>Only the words you picked change. The rest stays put.</p></div></li>
       </ol>
     </div>
   </section>
@@ -400,27 +486,28 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:40px}
     <p>No account. No analytics. <span>No model calls you didn't ask for.</span></p>
   </div>
 
-  <section class="privacy" id="privacy">
+  <section class="privacy" id="privacy" data-name="Privacy">
+    <span class="peek" aria-hidden="true"><img src="gopu-glyph.svg" alt=""></span>
     <div class="wrap">
       <div class="sec-head">
         <h2>Your screen <span class="hl">stays yours.</span></h2>
         <p>Gopu reads on-screen text through Windows accessibility, never screenshots. Here is exactly what goes where.</p>
       </div>
-      <div class="ledger">
+      <div class="ledger" id="ledger">
         <div>
           <h3><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M3 9.5 10 4l7 5.5V17H3z"/></svg>Stays on your PC</h3>
           <ul>
-            <li><b>Everything memory captures,</b> in one local file</li>
-            <li><b>Your people pages,</b> style rules and chats</li>
-            <li><b>Your model key,</b> in the Windows credential store</li>
+            <li style="--i:0"><svg class="tick" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span><b>Everything memory captures,</b> in one local file</span></li>
+            <li style="--i:1"><svg class="tick" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span><b>Your people pages,</b> style rules and chats</span></li>
+            <li style="--i:2"><svg class="tick" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span><b>Your model key,</b> in the Windows credential store</span></li>
           </ul>
         </div>
         <div>
           <h3><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M4 10h11M11 6l4 4-4 4"/></svg>Leaves your PC</h3>
           <ul>
-            <li><b>A Gopu-key tap or a question,</b> sent to your model, only when you ask</li>
-            <li><b>The daily update check,</b> which carries nothing about you</li>
-            <li><b>Nothing else.</b> No account, no analytics.</li>
+            <li style="--i:3"><svg class="tick" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span><b>A Gopu-key tap or a question,</b> sent to your model, only when you ask</span></li>
+            <li style="--i:4"><svg class="tick" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span><b>The daily update check,</b> which carries nothing about you</span></li>
+            <li style="--i:5"><svg class="tick" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span><b>Nothing else.</b> No account, no analytics.</span></li>
           </ul>
         </div>
       </div>
@@ -428,7 +515,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:40px}
     </div>
   </section>
 
-  <section>
+  <section id="open" data-name="Open source">
     <div class="wrap open-grid">
       <div class="sec-head">
         <h2>Open, free and <span class="hl">yours.</span></h2>
@@ -436,14 +523,14 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:40px}
         <div class="models"><span>Groq, free</span><span>OpenAI</span><span>Anthropic</span><span>OpenRouter</span><span>Ollama on your PC</span></div>
       </div>
       <div class="facts">
-        <div><h3>Open source, Apache-2.0</h3><p>An app that reads your screen should be one you can check. Every line is on GitHub.</p></div>
-        <div><h3>Your words are safe</h3><p>If something goes wrong, Gopu says so in its bubble and your draft stays exactly where it was.</p></div>
-        <div><h3>Keyboard first</h3><p>One key to write, one shortcut to pause memory. Narrator and high contrast work throughout.</p></div>
+        <div class="ico-row"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path class="spread-l" d="M8.5 7 4 12l4.5 5"/><path class="spread-r" d="M15.5 7 20 12l-4.5 5"/><path class="a" d="M13.5 5.5l-3 13"/></svg><div><h3>Open source, Apache-2.0</h3><p>An app that reads your screen should be one you can check. Every line is on GitHub.</p></div></div>
+        <div class="ico-row"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 5 6v5.5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V6z"/><path class="draw a" d="M8.8 12.2l2.3 2.3 4.4-4.8"/></svg><div><h3>Your words are safe</h3><p>If something goes wrong, Gopu says so in its bubble and your draft stays exactly where it was.</p></div></div>
+        <div class="ico-row"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 9.5h.01M9 9.5h.01M12 9.5h.01M15 9.5h.01M18 9.5h.01"/><g class="press"><rect class="a" x="7" y="12.5" width="10" height="2.6" rx="1.2"/></g></svg><div><h3>Keyboard first</h3><p>One key to write, one shortcut to pause memory. Narrator and high contrast work throughout.</p></div></div>
       </div>
     </div>
   </section>
 
-  <section class="faq-sec" id="faq">
+  <section class="faq-sec" id="faq" data-name="Questions">
     <div class="wrap faq">
       <h2>Questions</h2>
       <details><summary>What is Gopu?<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12"/></svg></summary><p>Gopu is a free, open-source desktop companion for Windows 10 and 11. Tap Right Ctrl in any text box and it drafts a reply from what's on your screen, polishes your draft, or carries out an instruction. It also keeps a private, searchable memory of on-screen text on your PC, so you can ask what you did and get reminders with context.</p></details>
@@ -458,15 +545,16 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:40px}
     </div>
   </section>
 
-  <div class="closing">
+  <div class="closing" id="get" data-name="Download">
     <div class="closing-panel">
+      <span class="peek" aria-hidden="true"><img src="gopu-glyph.svg" alt=""></span>
       <div class="app-tile"><img src="gopu-glyph.svg" alt=""></div>
       <h2>Give every text box a little buddy.</h2>
       <div class="ctas">
-        <a class="btn btn-ink" href="https://github.com/TusharKanjariya/gopu/releases/latest">
+        <span class="dl"><a class="btn btn-ink" href="https://github.com/TusharKanjariya/gopu/releases/latest">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5.1 10.4 4v7.3H3zM11.3 3.9 21 2.5v8.8h-9.7zM3 12.2h7.4v7.3L3 18.4zm8.3 0H21v8.8l-9.7-1.4z"/></svg>
           Download for Windows
-        </a>
+        </a><span class="hopper rig" aria-hidden="true"></span><span class="hop-bub" aria-hidden="true">Let's go!</span></span>
         <a class="btn btn-line" href="https://github.com/TusharKanjariya/gopu">View on GitHub</a>
       </div>
       <small>Free and open source. No admin rights needed.</small>
@@ -479,6 +567,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:40px}
     <div class="foot-brand">
       <a class="brand" href="#top"><img src="gopu-glyph.svg" alt="">gopu<i>.</i></a>
       <p>Your little buddy with a big memory.<br>Made by <a href="https://tusharkanjariya.me/" rel="author">Tushar Kanjariya</a>. Code under Apache-2.0.<br>© 2026 Gopu.</p>
+      <div class="nap-wrap" id="napWrap"><button class="nap rig" id="nap" type="button" aria-label="Wake Gopu up"></button><span class="zz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span></div>
     </div>
     <div class="cols">
       <div><h2>Product</h2><ul>
@@ -509,35 +598,37 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 addEventListener('scroll', () => $('nav').classList.toggle('scrolled', scrollY > 8), {passive: true});
 
 // ---- the Gopu Walk on the headline: think, walk while line two is written, hop on Done
-const gopu = $('gopu'), bub = $('bubble'), line2 = $('line2'), wrapEl = $('titleWrap');
+const gopu = $('gopu'), bub = $('bubble'), line2 = $('line2'), field = $('field'), wrapEl = $('titleWrap');
 const say = html => {
   bub.innerHTML = html || ''; bub.classList.remove('flip');
   // near the right edge the bubble opens to Gopu's left so it never pushes the page wider
   if (html && bub.getBoundingClientRect().right > document.documentElement.clientWidth - 8) bub.classList.add('flip');
   bub.classList.toggle('on', !!html);
 };
+// Gopu stands on the box's top border; his feet sit 10% above the bottom of his art
 const ends = () => {
-  const w = wrapEl.getBoundingClientRect(), l = line2.getBoundingClientRect();
-  return {from: l.left - w.left - 8, to: l.right - w.left - gopu.offsetWidth + 6};
+  const w = wrapEl.getBoundingClientRect(), f = field.getBoundingClientRect(), h = gopu.offsetHeight;
+  gopu.style.top = (f.top - w.top - h * .9 + 1) + 'px';
+  return {from: f.left - w.left + 10, to: f.right - w.left - gopu.offsetWidth - 10};
 };
 let running = false;
 async function walk() {
   if (running) return; running = true;
   const {from, to} = ends();
-  gopu.className = 'gopu';
-  if (RM) { gopu.style.left = to + 'px'; running = false; return; }
+  gopu.className = 'gopu rig';
+  if (RM) { gopu.style.left = to + 'px'; field.classList.add('on'); running = false; return; }
   gopu.style.left = from + 'px';
   const hidden = 'inset(-10% 100% -20% 0)', shown = 'inset(-10% 0% -20% 0)';
-  line2.style.clipPath = hidden;
+  line2.style.clipPath = hidden; field.classList.remove('on', 'writing');
   gopu.animate([{opacity: 0, transform: 'translateY(-14px)'}, {opacity: 1, transform: 'none'}], {duration: 420, easing: 'cubic-bezier(.16,1,.3,1)'});
   await sleep(500);
-  gopu.classList.add('think'); say('Thinking…');
+  field.classList.add('on'); gopu.classList.add('think'); say('Thinking…');
   await sleep(1100);
-  gopu.classList.remove('think'); gopu.classList.add('walk'); say('<b>Writing</b> the rest…');
+  gopu.classList.remove('think'); gopu.classList.add('walk'); say('<b>Writing</b> the rest…'); field.classList.add('writing');
   const dur = 1900, easing = 'cubic-bezier(.45,.05,.4,1)';
   const g = gopu.animate([{left: from + 'px'}, {left: to + 'px'}], {duration: dur, easing, fill: 'forwards'});
   await line2.animate([{clipPath: hidden}, {clipPath: shown}], {duration: dur, easing}).finished;
-  gopu.style.left = to + 'px'; g.cancel(); line2.style.clipPath = '';
+  gopu.style.left = to + 'px'; g.cancel(); line2.style.clipPath = ''; field.classList.remove('writing');
   gopu.classList.remove('walk'); gopu.classList.add('hop', 'perk'); say('Done!');
   await sleep(1800); say(''); gopu.classList.remove('hop', 'perk');
   running = false;
@@ -564,6 +655,76 @@ tabs.forEach((t, i) => {
 if (RM) tabs.forEach(t => t.classList.add('static'));
 for (const [ev, on] of [['pointerenter', 1], ['pointerleave', 0], ['focusin', 1], ['focusout', 0]])
   stage.addEventListener(ev, () => stage.classList.toggle('paused', !!on));
+
+// ---- 1 try the key: the real Right Ctrl (tapped on its own) or the on-page keycap replays the walk
+const tryKey = $('tryKey');
+const pressKey = () => { tryKey.classList.add('down'); setTimeout(() => tryKey.classList.remove('down'), 140); walk(); };
+tryKey.addEventListener('click', pressKey);
+let soloCtrl = false;
+addEventListener('keydown', e => { soloCtrl = e.code === 'ControlRight' && !e.repeat; });
+addEventListener('keyup', e => {
+  if (e.code === 'ControlRight' && soloCtrl) {
+    if (wrapEl.getBoundingClientRect().bottom < 0) wrapEl.scrollIntoView({block: 'center', behavior: RM ? 'auto' : 'smooth'});
+    pressKey();
+  }
+  soloCtrl = false;
+});
+
+// copies of the hero Gopu for the trail, the Download buttons and the footer
+const art = gopu.querySelector('svg');
+const copyArt = (into, extra) => { const c = art.cloneNode(true); if (extra) c.querySelector('.body').insertAdjacentHTML('beforeend', extra); into.appendChild(c); };
+document.querySelectorAll('.hopper').forEach(h => copyArt(h));
+copyArt($('nap'), '<path class="shut" d="M147 63q6 4 12 0" fill="none" stroke="#2B170A" stroke-width="3" stroke-linecap="round"/>');
+copyArt($('walker'));
+
+// ---- 3 the trail: fills with scroll, mini Gopu walks it once the hero Gopu is out of view
+const nav = $('nav'), walker = $('walker'), fill = $('trailFill'), tBub = $('trailBub');
+const named = [...document.querySelectorAll('[data-name]')];
+let lastY = scrollY, lastName = '', stopT, bubT, ticking = false;
+new IntersectionObserver(([e]) => nav.classList.toggle('walking', !e.isIntersecting)).observe(wrapEl);
+function trail() {
+  ticking = false;
+  const max = document.documentElement.scrollHeight - innerHeight, p = max > 0 ? Math.min(1, scrollY / max) : 0;
+  const w = nav.clientWidth, ww = walker.offsetWidth, x = p * (w - ww);
+  fill.style.width = (p * 100) + '%';
+  walker.style.transform = `translateX(${x}px)`;
+  if (scrollY !== lastY) walker.classList.toggle('back', scrollY < lastY);
+  lastY = scrollY;
+  walker.classList.add('walk'); clearTimeout(stopT); stopT = setTimeout(() => walker.classList.remove('walk'), 160);
+  let cur = ''; for (const el of named) if (el.getBoundingClientRect().top < innerHeight * .45) cur = el.dataset.name;
+  if (cur && cur !== lastName && nav.classList.contains('walking')) {
+    lastName = cur; tBub.textContent = cur; tBub.classList.add('on');
+    clearTimeout(bubT); bubT = setTimeout(() => tBub.classList.remove('on'), 1600);
+  }
+  // the bubble opens on whichever side of Gopu has room
+  const bw = tBub.offsetWidth;
+  tBub.style.left = (w - x - ww - 4 > bw ? x + ww - 2 : x - bw + 2) + 'px';
+}
+addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(trail); } }, {passive: true});
+addEventListener('resize', trail);
+trail();
+
+// ---- 4, 5, 6: things that play once when they scroll in (icons also replay on hover)
+const once = (els, fn, threshold) => {
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { fn(e.target); io.unobserve(e.target); } }), {threshold});
+  els.forEach(el => io.observe(el));
+};
+if (RM) {
+  document.querySelectorAll('.ico-row').forEach(r => r.classList.add('play'));
+  $('ledger').classList.add('play');
+} else {
+  once(document.querySelectorAll('.peek'), async el => { el.classList.add('up'); await sleep(1900); el.classList.remove('up'); }, 1);
+  once(document.querySelectorAll('.ico-row'), el => el.classList.add('play'), .6);
+  once([$('ledger')], el => el.classList.add('play'), .4);
+  document.querySelectorAll('.ico-row').forEach(r => r.addEventListener('pointerenter', () => { r.classList.remove('play'); void r.offsetWidth; r.classList.add('play'); }));
+}
+
+// ---- 8 the napping footer Gopu also wakes on a click (touch screens have no hover)
+$('nap').addEventListener('click', () => {
+  const w = $('napWrap'), n = $('nap'); w.classList.add('awake'); n.classList.add('hop', 'perk');
+  setTimeout(() => n.classList.remove('hop'), 520);
+  setTimeout(() => { w.classList.remove('awake'); n.classList.remove('perk'); }, 2600);
+});
 </script>
 </body>
 </html>
