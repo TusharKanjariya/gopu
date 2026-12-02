@@ -1,6 +1,7 @@
 <p align="center"><img src="apps/desktop/icons/icon.png" width="120" alt="Gopu, a saffron baby elephant"></p>
 <h1 align="center">gopu.</h1>
 <p align="center"><b>Your little buddy with a big memory.</b><br>Remembers what you saw. Writes what you mean.</p>
+<p align="center"><a href="https://gopu.tusharkanjariya.me/"><b>gopu.tusharkanjariya.me</b></a></p>
 <p align="center">
 <a href="https://github.com/TusharKanjariya/gopu/releases/latest"><img alt="Download for Windows" src="https://img.shields.io/badge/download-Windows%2010%20%2F%2011-E8891C"></a>
 <img alt="Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-B2600B">
