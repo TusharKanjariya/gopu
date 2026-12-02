@@ -35,7 +35,7 @@ jobs:
           projectPath: apps/desktop
           tauriScript: npx @tauri-apps/cli@2
           tagName: ${{ github.ref_name }}
-          releaseName: Gopu ${{ steps.v.outputs.version }} (preview)
+          releaseName: Gopu ${{ steps.v.outputs.version }}
           releaseBody: ${{ steps.v.outputs.notes }}
           releaseDraft: true
           prerelease: false
