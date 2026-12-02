@@ -1,0 +1,5 @@
+# Search engines and AI answer engines are welcome: Gopu is open source and wants to be found.
+User-agent: *
+Allow: /
+
+Sitemap: https://gopu.tusharkanjariya.me/sitemap.xml
