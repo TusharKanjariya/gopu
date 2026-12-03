@@ -3,12 +3,15 @@
 use serde_json::{json, Value};
 use std::time::Duration;
 
+#[derive(Clone)]
 pub struct Llm {
     pub base_url: String,
     pub model: String,
     api_key: String,
     /// low / medium / high reasoning effort.
     pub reasoning: String,
+    /// Most tokens the reply may take, thinking included. None: the provider's own limit.
+    pub max_reply: Option<u32>,
     agent: ureq::Agent,
 }
 
@@ -21,6 +24,7 @@ impl Llm {
             base_url: r.base_url.clone(),
             model: r.model.clone(),
             reasoning: r.reasoning.clone(),
+            max_reply: None,
             agent,
         }
     }
@@ -38,11 +42,14 @@ impl Llm {
     /// One chat completion; returns the reply text.
     pub fn chat(&self, system: &str, user: &str) -> Result<String, String> {
         let url = format!("{}/chat/completions", self.base_url.trim_end_matches('/'));
-        let body = json!({
+        let mut body = json!({
             "model": self.model,
             "reasoning_effort": self.reasoning, // gpt-oss; other servers ignore it
             "messages": [{ "role": "system", "content": system }, { "role": "user", "content": user }],
         });
+        if let Some(n) = self.max_reply {
+            body["max_completion_tokens"] = json!(n);
+        }
         let mut req = self.agent.post(&url).header("User-Agent", "Gopu");
         if self.has_key() {
             req = req.header("Authorization", &format!("Bearer {}", self.api_key));

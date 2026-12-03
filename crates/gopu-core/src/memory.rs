@@ -251,6 +251,17 @@ impl Store {
         rows.collect::<Result<_, _>>().map_err(|e| e.to_string())
     }
 
+    /// What an app's windows (or the one called `title`) showed in [from, until), newest first: (id, text).
+    pub fn readings(&self, app: &str, title: Option<&str>, from: i64, until: i64, limit: usize) -> Result<Vec<(i64, String)>, String> {
+        let by_title = if title.is_some() { "title = ?5 and" } else { "?5 is null and" };
+        let mut st = self
+            .0
+            .prepare(&format!("select id, text from captures where app = ?1 and {by_title} last_seen >= ?2 and last_seen < ?3 order by last_seen desc limit ?4"))
+            .map_err(|e| e.to_string())?;
+        let rows = st.query_map(params![app, from, until, limit as i64, title], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| e.to_string())?;
+        rows.collect::<Result<_, _>>().map_err(|e| e.to_string())
+    }
+
     /// Stores one Gopu-key result (masked) and returns its id; send detection fills in the rest later.
     pub fn add_key_result(&self, k: &KeyResult, now: i64) -> Result<i64, String> {
         let m = privacy::mask;
