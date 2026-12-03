@@ -196,9 +196,15 @@ pub fn on_gopu_key(on_tap: impl Fn() + Send + 'static) {
     });
     std::thread::spawn(move || {
         let mut tap = Tap::default();
-        for ev in rx {
+        while let Ok(ev) = rx.recv() {
             if tap.feed(ev) {
+                let t0 = std::time::Instant::now();
                 on_tap();
+                // taps made while Gopu was working are dropped: run afterwards, they'd rewrite what he just wrote
+                if t0.elapsed() > Duration::from_secs(1) {
+                    while rx.try_recv().is_ok() {}
+                    tap = Tap::default();
+                }
             }
         }
     });
@@ -206,16 +212,40 @@ pub fn on_gopu_key(on_tap: impl Fn() + Send + 'static) {
 
 // ---------------------------------------------------------------- the focused field
 
+/// The element with keyboard focus. Around a web page in a WinUI app (WhatsApp Desktop), Windows names the app's shell
+/// instead of the box in the page, so the page is searched for it.
+unsafe fn focused(uia: &IUIAutomation) -> windows::core::Result<IUIAutomationElement> {
+    unsafe fn deepest(e: &IUIAutomationElement) -> Option<IUIAutomationElement> {
+        if let Ok(kids) = e.GetCachedChildren() {
+            for i in 0..kids.Length().unwrap_or(0) {
+                if let Some(f) = kids.GetElement(i).ok().and_then(|k| deepest(&k)) {
+                    return Some(f);
+                }
+            }
+        }
+        e.CachedHasKeyboardFocus().is_ok_and(|b| b.as_bool()).then(|| e.clone())
+    }
+    let el = uia.GetFocusedElement()?;
+    if !el.CurrentClassName().is_ok_and(|c| c == "Microsoft.UI.Content.DesktopChildSiteBridge") {
+        return Ok(el);
+    }
+    let Some(page) = web_part(GetForegroundWindow()) else { return Ok(el) };
+    let req = uia.CreateCacheRequest()?;
+    req.AddProperty(UIA_HasKeyboardFocusPropertyId)?;
+    req.SetTreeScope(TreeScope_Subtree)?;
+    Ok(deepest(&uia.ElementFromHandle(page)?.BuildUpdatedCache(&req)?).unwrap_or(el))
+}
+
 /// The focused field's rectangle and caret, via UI Automation. Call from any non-UI thread.
 pub fn focused_field() -> Option<Field> {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED); // S_FALSE after the first call on this thread is fine
         let uia: IUIAutomation = CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER).ok()?;
-        let mut el = uia.GetFocusedElement().ok()?;
+        let mut el = focused(&uia).ok()?;
         // Chromium builds its accessibility tree on the first UIA query: give it one beat, then ask again
         if el.CurrentFrameworkId().map(|f| f == "Chrome").unwrap_or(false) && text_pattern(&el).is_none() {
             std::thread::sleep(Duration::from_millis(150));
-            el = uia.GetFocusedElement().ok()?;
+            el = focused(&uia).ok()?;
         }
         if el.CurrentIsPassword().map(|b| b.as_bool()).unwrap_or(true) {
             return None; // Gopu never reads or writes password fields
@@ -341,7 +371,7 @@ fn win32_sel() -> Option<(usize, usize)> {
 pub fn on_screen_context(field: &Field) -> OnScreenContext {
     let t0 = std::time::Instant::now();
     let fg = unsafe { GetForegroundWindow() };
-    let mut w = Walk { field: field.rect, ..Default::default() };
+    let mut w = Walk { field: field.rect, panel_only: unsafe { web_part(fg) }.is_some(), ..Default::default() };
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         if let Some(root) = cached_tree(fg, None) {
@@ -379,9 +409,19 @@ unsafe fn cached_tree(hwnd: HWND, timeout_ms: Option<u32>) -> Option<IUIAutomati
     req.AddPattern(UIA_ValuePatternId).ok()?; // a browser's address bar holds the page's address
     req.AddPattern(UIA_TextPatternId).ok()?; // a terminal holds its text here, not in its children
     req.SetTreeScope(TreeScope_Subtree).ok()?;
-    req.SetTreeFilter(&uia.ControlViewCondition().ok()?).ok()?;
+    let page = web_part(hwnd);
+    // the control view leaves out WhatsApp's message text, so a page is read in full
+    let view = if page.is_some() { uia.RawViewCondition() } else { uia.ControlViewCondition() };
+    req.SetTreeFilter(&view.ok()?).ok()?;
     req.SetAutomationElementMode(AutomationElementMode_None).ok()?;
-    uia.ElementFromHandle(hwnd).ok()?.BuildUpdatedCache(&req).ok()
+    uia.ElementFromHandle(page.unwrap_or(hwnd)).ok()?.BuildUpdatedCache(&req).ok()
+}
+
+/// The web page inside a WinUI app's window (WhatsApp Desktop). Reading such a window from the top fails after 5 s.
+// ponytail: the app's own text around the page is left out; read both if an app keeps something useful there
+unsafe fn web_part(hwnd: HWND) -> Option<HWND> {
+    let bridge = FindWindowExW(Some(hwnd), None, windows::core::w!("Microsoft.UI.Content.DesktopChildSiteBridge"), None).ok()?;
+    FindWindowExW(Some(bridge), None, windows::core::w!("Chrome_WidgetWin_0"), None).ok()
 }
 
 #[derive(Default)]
@@ -393,6 +433,10 @@ struct Walk {
     nodes: usize,
     /// The address bar: the first edit or combo box in the app's chrome that holds an address.
     url: Option<String>,
+    /// Keep only the panel around the field: WhatsApp's chat list shows other people's messages.
+    panel_only: bool,
+    /// How much of `before` there was when each element around the current one began.
+    starts: Vec<usize>,
 }
 
 impl Walk {
@@ -429,6 +473,12 @@ impl Walk {
         // No field (capture): nothing to anchor on, all text goes in `before`.
         if !self.anchored && self.field.w > 0 && el.CachedBoundingRectangle().map(to_rect).ok() == Some(self.field) {
             self.anchored = true;
+            if self.panel_only {
+                // the smallest element around the field with some text before it: more than the buttons beside the box
+                let text = |from: usize| self.before[from..].iter().map(|l| l.chars().count()).sum::<usize>();
+                let panel = self.starts.iter().rev().copied().find(|&from| text(from) >= 80);
+                self.before.drain(..panel.unwrap_or(0));
+            }
             return;
         }
         // a box the app didn't flag as a password, but whose label, id or hint says it holds a secret (an OTP, a PIN)
@@ -447,11 +497,13 @@ impl Walk {
         match kids {
             Some(kids) => {
                 let had = self.before.len() + self.after.len();
+                self.starts.push(self.before.len());
                 for i in 0..kids.Length().unwrap_or(0) {
                     if let Ok(k) = kids.GetElement(i) {
                         self.visit(&k, quiet);
                     }
                 }
+                self.starts.pop();
                 // children with no words (a terminal's scroll bar and image): the text is the element's own, so read
                 // the part on screen (Windows Terminal had only its title in memory, #2)
                 if !hidden && !self.anchored && self.before.len() + self.after.len() == had {
@@ -584,7 +636,7 @@ pub fn watch_send(max: Duration) -> SendEnd {
             let _ = u2.SetConnectionTimeout(2000);
         }
         let hwnd = GetForegroundWindow();
-        let Ok(mut el) = uia.GetFocusedElement() else { return SendEnd::Unseen };
+        let Ok(mut el) = focused(&uia) else { return SendEnd::Unseen };
         let read = |el: &IUIAutomationElement| -> Option<String> {
             text_pattern(el)
                 .and_then(|p| p.DocumentRange().ok()?.GetText(MAX_FIELD_CHARS).ok())
@@ -613,7 +665,7 @@ pub fn watch_send(max: Duration) -> SendEnd {
                 Some(_) => {}
                 None => {
                     // the app may have rebuilt the composer (React re-mounts): take the focused field if it holds our text
-                    let again = (GetForegroundWindow() == hwnd).then(|| uia.GetFocusedElement().ok()).flatten();
+                    let again = (GetForegroundWindow() == hwnd).then(|| focused(&uia).ok()).flatten();
                     match again {
                         Some(e) if read(&e).is_some_and(|t| squash(&t) == squash(&last)) => el = e,
                         _ => return SendEnd::Gone(last),
@@ -929,7 +981,7 @@ fn select_draft(draft: &str, gap: &str, kept: &str) -> bool {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         let Ok(uia) = CoCreateInstance::<_, IUIAutomation>(&CUIAutomation, None, CLSCTX_INPROC_SERVER) else { return false };
-        let Ok(el) = uia.GetFocusedElement() else { return false };
+        let Ok(el) = focused(&uia) else { return false };
         let Some(p) = text_pattern(&el) else {
             if kept.is_empty() {
                 send_ctrl_chord(b'A');

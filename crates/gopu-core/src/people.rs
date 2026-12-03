@@ -41,8 +41,8 @@ pub struct Page {
 
 /// The recipient of a tap, read from the window: one-to-one chats and email only. None when unsure: a wrong page is
 /// worse than none (group chats, channels, several recipients, unknown apps).
-// ponytail: title and screen patterns per app, from real windows (Discord, WhatsApp Web) or known titles (Slack, Gmail).
-// Teams isn't covered yet. Add an app when its pattern is known.
+// ponytail: title and screen patterns per app, from real windows (Discord, WhatsApp, Teams) or known titles (Slack, Gmail).
+// Add an app when its pattern is known.
 /// `header`: the chat header found in the window (`chat_header`), for apps whose title doesn't name the chat.
 pub fn recipient(app: &str, title: &str, site: Option<&str>, screen: &str, header: Option<&str>, me: Option<&str>) -> Option<String> {
     let app = app.to_lowercase();
@@ -54,7 +54,14 @@ pub fn recipient(app: &str, title: &str, site: Option<&str>, screen: &str, heade
     } else if app == "slack.exe" {
         // a direct message: "Priya Shah (DM) - Acme - Slack"
         title.split_once(" (DM)")?.0.trim()
-    } else if host == "web.whatsapp.com" || app == "whatsapp.exe" {
+    } else if app == "ms-teams.exe" {
+        // "Chat | Priya Shah | Microsoft Teams"; a group's title looks the same, but a "… group chat …" line leads its header
+        let name = title.strip_prefix("Chat | ")?.strip_suffix(" | Microsoft Teams")?.trim();
+        let lines: Vec<&str> = screen.lines().map(str::trim).collect();
+        let at = lines.iter().position(|l| *l == name)?;
+        let group = at > 0 && lines[at - 1].to_lowercase().contains("group");
+        (!group).then_some(name)?
+    } else if host == "web.whatsapp.com" || app == "whatsapp.root.exe" {
         // the title is just "WhatsApp": the conversation header names the chat
         header?
     } else if host == "mail.google.com" {
@@ -315,6 +322,15 @@ mod tests {
         assert_eq!(recipient("Discord.exe", "@Alex - Discord", None, "", None, Some("alex")), None); // the user
         assert_eq!(recipient("slack.exe", "Priya Shah (DM) - Acme - Slack", None, "", None, None).as_deref(), Some("Priya Shah"));
         assert_eq!(recipient("slack.exe", "#general - Acme - Slack", None, "", None, None), None);
+        let teams = |screen: &str| recipient("ms-teams.exe", "Chat | Priya Shah | Microsoft Teams", None, screen, None, None);
+        assert_eq!(teams("Chat
+Priya Shah
+Hi!").as_deref(), Some("Priya Shah"));
+        assert_eq!(teams("Open group chat details
+Priya Shah
+Hi!"), None); // a group with that name
+        assert_eq!(teams("Hi!"), None); // the header isn't on screen: unsure
+        assert_eq!(recipient("ms-teams.exe", "Calendar | Microsoft Teams", None, "Calendar", None, None), None);
         let gmail = Some("mail.google.com/mail/u/0");
         assert_eq!(recipient("chrome.exe", "x", gmail, "New Message\nTo\nAnna Kowalski\nSubject", None, None).as_deref(), Some("Anna Kowalski"));
         assert_eq!(recipient("chrome.exe", "x", gmail, "To\nAnna, Rahul\nSubject", None, None), None); // several recipients
@@ -328,6 +344,7 @@ mod tests {
         let wa = Some("web.whatsapp.com");
         assert_eq!(recipient("chrome.exe", "WhatsApp", wa, "", chat_header(&one).as_deref(), None).as_deref(), Some("Priya Shah"));
         assert_eq!(recipient("chrome.exe", "WhatsApp", wa, "", None, None), None);
+        assert_eq!(recipient("WhatsApp.Root.exe", "WhatsApp", None, "", chat_header(&one).as_deref(), None).as_deref(), Some("Priya Shah")); // the desktop app
     }
 
     #[test]

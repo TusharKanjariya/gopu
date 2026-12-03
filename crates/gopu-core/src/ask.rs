@@ -770,6 +770,75 @@ pub(crate) fn now_and_week(now: i64) -> (String, String) {
     (now_text, when)
 }
 
+/// Screen text with "today" and "tomorrow" explained where they are old: under a past day's label ("Yesterday", "Monday
+/// 4:40 PM", "December 2, 2026") each is followed by the day it means, so a "tomorrow" written yesterday reads "tomorrow
+/// (meaning today, Thursday)". Told once about the dates, models still took the word at face value; with the word
+/// replaced, "postpone to tomorrow" turned into a different message.
+// ponytail: English only, the past week, no 12/2/2026 (day or month first?); other languages get the date on the label
+pub(crate) fn dates_from_now(text: &str, now: i64) -> String {
+    const MONTHS: [&str; 12] = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+    static WORD: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let word = WORD.get_or_init(|| regex::Regex::new(r"(?i)\b(today|tonight|tomorrow)\b").unwrap());
+    let weekday = |ago: i64| WEEKDAYS[(now - ago * 86_400 + crate::platform::utc_offset_secs()).div_euclid(86_400).rem_euclid(7) as usize];
+    let date = |ago: i64| crate::people::local_date(now - ago * 86_400);
+    let said_now = |ago: i64| match ago {
+        0 => format!("today, {}", weekday(0)),
+        1 => format!("yesterday, {}", weekday(1)),
+        _ => format!("{} {}, already past", weekday(ago), date(ago)),
+    };
+    // every way a label names each of the last 7 days
+    let names: Vec<Vec<String>> = (0..=7)
+        .map(|ago| {
+            let (d, wd) = (date(ago), weekday(ago).to_lowercase());
+            let (year, month, day) = (&d[..4], MONTHS[d[5..7].parse::<usize>().unwrap_or(1) - 1], d[8..].trim_start_matches('0'));
+            let mut n = vec![d.clone()];
+            for m in [month, &month[..3]] {
+                for md in [format!("{m} {day}"), format!("{day} {m}")] {
+                    for full in [format!("{md}, {year}"), format!("{md} {year}"), md] {
+                        n.push(format!("{wd}, {full}"));
+                        n.push(full);
+                    }
+                }
+            }
+            match ago {
+                0 => n.push("today".into()),
+                1 => n.extend(["yesterday".into(), wd]),
+                _ => n.push(wd),
+            }
+            n
+        })
+        .collect();
+    // only a time may follow the day, so a message that starts with "Monday" isn't a label
+    let is_time = |s: &str| s.split(|c: char| !c.is_alphanumeric()).all(|w| matches!(w, "" | "at" | "am" | "pm") || w.trim_end_matches(['a', 'p', 'm']).parse::<u8>().is_ok());
+    let (mut under, mut beside_time) = (0, false); // days ago; whether this app puts the day beside each message's time
+    let mut out = Vec::new();
+    for l in text.split('\n') {
+        let low = l.trim().to_lowercase();
+        let label = names.iter().enumerate().find_map(|(ago, n)| {
+            let rest = n.iter().filter_map(|n| low.strip_prefix(n.as_str())).find(|r| !r.starts_with(|c: char| c.is_alphanumeric()) && is_time(r))?;
+            Some((ago as i64, rest.contains(|c: char| c.is_ascii_digit())))
+        });
+        if let Some((ago, timed)) = label {
+            (under, beside_time) = (ago, timed);
+            out.push(if ago == 0 { l.to_string() } else { format!("{l} [{} {}]", weekday(ago), date(ago)) });
+            continue;
+        }
+        if beside_time && low.contains(':') && is_time(&low) {
+            under = 0; // "Yesterday 4:40 PM", then a bare "9:05 AM": that one is today's
+        }
+        out.push(if under == 0 {
+            l.to_string()
+        } else {
+            word.replace_all(l, |c: &regex::Captures| {
+                let ago = if c[1].eq_ignore_ascii_case("tomorrow") { under - 1 } else { under };
+                format!("{} (meaning {})", &c[1], said_now(ago))
+            })
+            .into_owned()
+        });
+    }
+    out.join("\n")
+}
+
 /// A reminder must still be ahead (a model that made a time up usually picks "now").
 pub(crate) fn ahead(d: ReminderDraft, now_text: &str) -> Result<ReminderDraft, String> {
     // the same shape, so the strings compare like the times
@@ -797,6 +866,25 @@ pub(crate) fn draft(reply: &str) -> Result<ReminderDraft, String> {
 #[cfg(test)]
 mod remind_tests {
     use super::*;
+
+    #[test]
+    fn old_messages_read_from_now() {
+        let now = 1_800_000_000;
+        let last = |t: &str| dates_from_now(t, now).lines().last().unwrap().to_string();
+        let explained = last("Yesterday\n5:24 pm\nmoved to Tomorrow morning");
+        assert!(explained.starts_with("moved to Tomorrow (meaning today, ") && explained.ends_with(") morning"));
+        assert!(last("Yesterday\nfree today?").contains("today (meaning yesterday, "));
+        assert!(last(&format!("{}\nsee you tomorrow", crate::people::local_date(now - 2 * 86_400))).contains("(meaning yesterday, "));
+        // today's messages keep their words: no label, a "Today" label, or a bare time where the day sits beside the time
+        for t in ["see you tomorrow", "Yesterday\nhi\nToday\nsee you tomorrow", "Yesterday 4:40 PM\nhi\n9:05 AM\nsee you tomorrow"] {
+            assert_eq!(last(t), "see you tomorrow");
+        }
+        // a message that starts with a day isn't a label
+        for t in ["Yesterday was fun", "Monday works for me", "Mondays 9:00"] {
+            assert_eq!(last(&format!("{t}\nsee you tomorrow")), "see you tomorrow");
+        }
+        assert_eq!(dates_from_now("a\n\nb\n", now), "a\n\nb\n");
+    }
 
     #[test]
     fn reads_the_models_json() {

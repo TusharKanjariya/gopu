@@ -1,5 +1,5 @@
 //! Live check of every field case against the configured LLM, with made-up screen content:
-//! `cargo run -p gopu-core --example field_cases [-- mixed|dm|ai|plans [two]]`
+//! `cargo run -p gopu-core --example field_cases [-- mixed|dm|ai|when [one]|plans [two]]`
 use gopu_core::{assist, llm::Llm, Field, OnScreenContext};
 
 fn main() {
@@ -41,6 +41,28 @@ fn main() {
                 Ok(o) => println!("[{text}] -> {:?}\n  {}\n  plan: {:?}\n", o.case, o.text.replace('\n', "\n  "), o.plan),
                 Err(e) => println!("[{text}] ERROR: {e}\n"),
             }
+        }
+        return;
+    }
+
+    // `-- when [one]`: a "tomorrow" written yesterday is today (2026-12-03); one written today stays tomorrow
+    if std::env::args().nth(1).as_deref() == Some("when") {
+        let chat = |app: &str, title: &str, before: &str| OnScreenContext { app: app.into(), window_title: title.into(), before: before.into(), after: "Type a message".into(), ..ctx.clone() };
+        let cases = [
+            ("group chat, moved yesterday to 'tomorrow morning'", chat("WhatsApp.exe", "WhatsApp", "Nova // Orbit Labs\n~ Kiran Nova, ~ Meera Nova, You\nYesterday\nAny feedback from your testing we can discuss today?\n10:39 am\n~ Kiran Nova\nWe can schedule a meeting at 5 p.m. for our feedback.\n10:47 am\nPlease change the meeting time to 5:30\n4:21 pm\nYou:\nhttps://meet.google.com/abc-defg-hij\n5:22 pm\n~ Kiran Nova\nHello,\nSorry for the inconvenience, but we have to postpone the meeting on tomorrow morning.\n5:24 pm\nYou:\nOkay, no problem.\n5:25 pm")),
+            ("the same, written today", chat("WhatsApp.exe", "WhatsApp", "Nova // Orbit Labs\n~ Kiran Nova, ~ Meera Nova, You\nToday\n~ Kiran Nova\nSorry, we have to postpone today's meeting to tomorrow morning. Is that ok?\n12:05 am")),
+            ("work chat, day beside the time", chat("ms-teams.exe", "Chat | Priya Shah | Microsoft Teams", "Priya Shah\nPriya Shah\nYesterday 4:40 PM\nThe client call is tomorrow at 11 PM, can you join?\nYou\nYesterday 4:42 PM\nYes, I'll be there\nPriya Shah\n9:05 AM\nWhen is the client call again?")),
+            ("email", chat("chrome.exe", "Invoice check - Gmail", "Invoice check\nAnna Berg\nYesterday, 16:12\nto me\nHi, accounts closes the books tomorrow. Is the March invoice on its way to them?\nThanks, Anna")),
+        ];
+        let plain = gopu_core::settings::Resolved { about: None, style: None, ..anon.clone() }; // nothing personal leaves the PC
+        let n = if std::env::args().nth(2).as_deref() == Some("one") { 1 } else { cases.len() };
+        for (name, c) in cases.into_iter().take(n) {
+            let t0 = std::time::Instant::now();
+            match assist::run(&llm, &field("", ""), &c, &plain, None) {
+                Ok(o) => println!("[{name}] {} ms\n  {}\n", t0.elapsed().as_millis(), o.text.replace('\n', "\n  ")),
+                Err(e) => println!("[{name}] ERROR: {e}\n"),
+            }
+            std::thread::sleep(std::time::Duration::from_secs(25)); // the free tier's per-minute limit
         }
         return;
     }

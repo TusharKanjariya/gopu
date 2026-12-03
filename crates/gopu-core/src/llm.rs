@@ -39,11 +39,22 @@ impl Llm {
         !self.api_key.is_empty()
     }
 
-    /// One chat completion; returns the reply text.
+    /// One chat completion; returns the reply text. Over the model's limit, its backups are tried in turn.
     pub fn chat(&self, system: &str, user: &str) -> Result<String, String> {
+        let mut reply = self.send(&self.model, system, user);
+        for other in backups(&self.base_url, &self.model) {
+            if !matches!(&reply, Err(e) if e.contains("status: 429")) {
+                break;
+            }
+            reply = self.send(other, system, user);
+        }
+        reply
+    }
+
+    fn send(&self, model: &str, system: &str, user: &str) -> Result<String, String> {
         let url = format!("{}/chat/completions", self.base_url.trim_end_matches('/'));
         let mut body = json!({
-            "model": self.model,
+            "model": model,
             "reasoning_effort": self.reasoning, // gpt-oss; other servers ignore it
             "messages": [{ "role": "system", "content": system }, { "role": "user", "content": user }],
         });
@@ -61,6 +72,15 @@ impl Llm {
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty())
             .ok_or_else(|| "LLM reply had no text".into())
+    }
+}
+
+/// Groq's free limits are per model: when the big one is used up for the day, the smaller ones still answer.
+fn backups(base_url: &str, model: &str) -> &'static [&'static str] {
+    if base_url.contains("api.groq.com") && model == "openai/gpt-oss-120b" {
+        &["openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
+    } else {
+        &[]
     }
 }
 
@@ -86,6 +106,13 @@ pub fn problem(err: &str) -> Option<(&'static str, bool)> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_groqs_big_model_has_backups() {
+        assert_eq!(super::backups("https://api.groq.com/openai/v1", "openai/gpt-oss-120b").len(), 2);
+        assert!(super::backups("https://api.groq.com/openai/v1", "openai/gpt-oss-20b").is_empty());
+        assert!(super::backups("https://openrouter.ai/api/v1", "openai/gpt-oss-120b").is_empty()); // costs the user money there
+    }
+
     #[test]
     fn problems_in_plain_words() {
         let p = |e: &str| super::problem(e).map(|(_, settings)| settings);

@@ -24,6 +24,7 @@
   .gopu.perk .ear{transform:rotate(-16deg)}.gopu.droop .ear{transform:rotate(18deg)}
   .gopu.twitch .ear{animation:twitch 2.4s ease-in-out infinite}
   .gopu.walk .near,.gopu.walk .far{transform-box:fill-box;animation:step .26s infinite}.gopu.walk .far{animation-delay:.13s}
+  .gopu.stroll .near,.gopu.stroll .far{animation-duration:.9s}.gopu.stroll .far{animation-delay:.45s}
   @keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
   @keyframes step{50%{transform:translateY(-6px)}}
   @keyframes twitch{0%,80%,100%{transform:none}88%{transform:rotate(-8deg)}}
@@ -63,14 +64,15 @@ const g={st:'idle',cls:'',p:{x:0,lift:-10,rot:0,sx:1,sy:1},t:{x:0,lift:-10,rot:0
   pose(o){Object.assign(this.t,o)},jump(o){Object.assign(this.t,o);Object.assign(this.p,o)},look(c){this.cls=c},
   spot(x){return clamp(x-12,-6,innerWidth-70)},                       // stand so the trunk reaches x
   walking(){return Math.abs(this.t.x-this.p.x)>.8},
-  goal(t){const R=this.root();return this.st==='error'?{x:R.x+1,y:R.y+14}:{x:R.x+3+Math.sin(t/900)*.8,y:R.y+13}}};
-const tick=t=>{const p=g.p,k=RM?1:.2,step=10;   // 10px/frame keeps pace with text arriving a few words at a time
+  goal(t){const R=this.root(),f=this.p.sx<0?-1:1;return this.st==='error'?{x:R.x+f,y:R.y+14}:{x:R.x+3*f+Math.sin(t/900)*.8,y:R.y+13}}};
+let last=0;
+const tick=t=>{const p=g.p,k=RM?1:.2,step=g.slow?Math.min(t-last,50)*.02:10;last=t;   // 10px/frame keeps pace with text arriving a few words at a time; a stroll is 20px/s
   p.x+=RM?g.t.x-p.x:clamp((g.t.x-p.x)*.15,-step,step);for(const n of['lift','rot','sx','sy'])p[n]+=(g.t[n]-p[n])*k;
-  el.className='gopu'+(g.st==='idle'?' hide':'')+(g.cls?' '+g.cls:'')+(g.walking()?' walk':'');
+  el.className='gopu'+(g.st==='idle'?' hide':'')+(g.cls?' '+g.cls:'')+(g.walking()?' walk':'')+(g.slow?' stroll':'');
   el.style.transform=`translate(${p.x.toFixed(2)}px,${p.lift.toFixed(2)}px) rotate(${p.rot.toFixed(2)}deg) scale(${p.sx.toFixed(3)},${p.sy.toFixed(3)})`;
   const G=g.goal(t);if(!g.tip)g.tip={...G};if(RM)g.tip={...G};else{g.v.x=(g.v.x+(G.x-g.tip.x)*.16)*.7;g.v.y=(g.v.y+(G.y-g.tip.y)*.16)*.7;g.tip.x+=g.v.x;g.tip.y+=g.v.y}
-  const R=g.root(),Tp=g.tip;
-  const d=`M${R.x.toFixed(1)} ${R.y.toFixed(1)}C${(R.x+5).toFixed(1)} ${(R.y+4).toFixed(1)} ${(Tp.x+1).toFixed(1)} ${(Tp.y-6).toFixed(1)} ${Tp.x.toFixed(1)} ${Tp.y.toFixed(1)}`;
+  const R=g.root(),Tp=g.tip,f=p.sx<0?-1:1;
+  const d=`M${R.x.toFixed(1)} ${R.y.toFixed(1)}C${(R.x+5*f).toFixed(1)} ${(R.y+4).toFixed(1)} ${(Tp.x+f).toFixed(1)} ${(Tp.y-6).toFixed(1)} ${Tp.x.toFixed(1)} ${Tp.y.toFixed(1)}`;
   const vis=g.st==='idle'?'none':'';q('.to').style.display=q('.ti').style.display=vis;q('.to').setAttribute('d',d);q('.ti').setAttribute('d',d);
   bub.style.left=Math.max(4,Math.min(R.x-6,innerWidth-bub.offsetWidth-4)).toFixed(1)+'px';  // inside the window, so no message is cut off
   bub.style.bottom=(3-(R.y-66*s)).toFixed(1)+'px';   // just above-right of the head
@@ -82,16 +84,28 @@ async function hop(){g.pose({sy:.9,sx:1.07});await sleep(130);g.look('lk-r perk'
   g.jump({lift:0,sy:.92,sx:1.06});g.pose({sy:1,sx:1});await sleep(160);if(g.st==='done')g.look('lk-r')}
 
 // ---- the API the app drives, one call per real step of a Gopu-key run
-let hideT,run=0;
-function set(st){g.st=st;g.pose({lift:0,rot:0,sx:1,sy:1})}
+let hideT,run=0,home=0,began=0,waits=[];
+const wait=(ms,f)=>waits.push(setTimeout(f,ms));                        // steps of a long wait; any new state drops them
+// a slow walk up and down the line, so a long wait never looks stuck
+function stroll(){
+  let far=Math.min(home+90,innerWidth-190);if(far-home<30)far=Math.max(home-90,150);   // stay by the field (it has 160px of room each side)
+  if(RM||Math.abs(far-home)<30)return;
+  g.slow=true;let rest=3;
+  const go=()=>{if(!g.walking()&&++rest>3){rest=0;const x=Math.abs(g.p.x-far)<2?home:far;g.pose({x,sx:x<g.p.x?-1:1})}wait(300,go)};go()}
+function set(st){waits.forEach(clearTimeout);waits=[];g.slow=false;g.st=st;g.pose({lift:0,rot:0,sx:1,sy:1})}
 function later(ms){clearTimeout(hideT);hideT=setTimeout(()=>{set('idle');g.say('');g.jump({lift:-10})},ms)}
 window.gopu={
-  start(x){clearTimeout(hideT);run++;g.jump({x:g.spot(x),lift:-10,rot:0});set('thinking');g.look('lk-u twitch');g.say('Thinking',true)},  // soft drop by the caret
-  writing(label){set('writing');g.look('lk-d');g.say(label,true)},
+  start(x){clearTimeout(hideT);run++;g.jump({x:g.spot(x),lift:-10,rot:0});set('thinking');g.look('lk-u twitch');home=g.t.x;began=performance.now();  // soft drop by the caret
+    g.say('Reading the screen',true);wait(5000,()=>g.say('This app is slow to answer. <b>Esc</b> stops me'))},
+  // the model has been asked; how long it takes depends on the user's provider
+  thinking(){set('thinking');wait(Math.max(0,700-(performance.now()-began)),()=>g.say('Thinking',true));wait(2000,stroll);
+    wait(5000,()=>g.say('Still thinking. <b>Esc</b> stops me'));wait(10000,()=>g.say("This model is slow, but it's working. <b>Esc</b> stops me"))},
+  writing(label){set('writing');g.pose({x:home});g.look('lk-d');g.say(label,true)},
   walkTo(x){g.pose({x:g.spot(x)})},                                     // walks along the line to where the text now ends
   async done(){const r=run;while(g.walking())await sleep(50);if(r!==run)return;
     set('done');g.say('<b>Done!</b>');g.look('lk-r');await hop();later(1600)},
   stopped(wrote){set('done');g.look('lk-d');g.say(wrote?'Stopped. Ctrl+Z undoes it.':'Stopped.');later(1600)},
+  hide(){later(0)},                                                     // no text box after all
   error(){set('error');g.look('droop lk-d');g.pose({rot:-7});g.say('Oops. Your draft is safe.');later(4000)},
   // a lasting preference saved as a style rule (after any writing finishes)
   async remembered(rule){const r=run;while(g.walking())await sleep(50);if(r!==run)return;

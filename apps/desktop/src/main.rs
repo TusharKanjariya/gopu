@@ -97,18 +97,50 @@ fn main() {
                 if ask_ui::in_front(overlay.app_handle()) {
                     return ask_ui::close(overlay.app_handle());
                 }
-                let Some(field) = platform::focused_field() else { return ask_ui::open(overlay.app_handle()) };
-                if field.not_editable {
-                    return ask_ui::open(overlay.app_handle());
-                }
                 platform::busy(true);
-                tap(&overlay, &field);
+                let found = find_field(&overlay, &app);
+                if let Ok(Some(field)) = &found {
+                    tap(&overlay, field);
+                }
                 platform::busy(false);
+                if let Ok(None) = found {
+                    ask_ui::open(overlay.app_handle());
+                }
             });
             Ok(())
         })
         .run(tauri::generate_context!())
         .expect("error while running Gopu");
+}
+
+/// The text box the tap is for; `Ok(None)` outside any box. Some apps take seconds to say (WhatsApp Desktop), so Gopu
+/// shows up by the mouse pointer meanwhile. `Err`: the user pressed Esc or went to another app.
+fn find_field(overlay: &WebviewWindow, app: &str) -> Result<Option<Field>, ()> {
+    use std::sync::mpsc::RecvTimeoutError::Timeout;
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || tx.send(platform::focused_field()));
+    let mut found = rx.recv_timeout(std::time::Duration::from_millis(150));
+    if let Err(Timeout) = found {
+        let mouse = overlay.cursor_position().unwrap_or_default();
+        let rect = gopu_core::Rect { x: mouse.x as i32, y: mouse.y as i32, w: 1, h: 1 };
+        let stage = Stage::place(overlay, &Field { rect, ..Default::default() });
+        stage.js(&format!("gopu.start({:.1})", stage.x(rect.x)));
+        while let Err(Timeout) = found {
+            if platform::cancelled() {
+                stage.js("gopu.stopped(false)");
+                return Err(());
+            }
+            found = rx.recv_timeout(std::time::Duration::from_millis(50));
+        }
+        if platform::foreground_app() != app {
+            stage.js("gopu.hide()");
+            return Err(());
+        }
+        if !matches!(&found, Ok(Some(f)) if !f.not_editable) {
+            stage.js("gopu.hide()");
+        }
+    }
+    Ok(found.ok().flatten().filter(|f| !f.not_editable))
 }
 
 /// One Gopu-key run: Gopu drops by the caret, reads the screen, asks the model, writes back. Esc stops it at any point.
@@ -154,6 +186,7 @@ fn tap(overlay: &WebviewWindow, field: &Field) {
             let _ = tx.send(assist::run(&llm, &field, &ctx, &me, recall.as_deref()));
         });
     }
+    stage.js("gopu.thinking()");
     let outcome = loop {
         if platform::cancelled() {
             println!("  stopped before writing");
@@ -487,7 +520,7 @@ fn report(s: &Resolved) {
 /// The bubble while writing (brand decision 15).
 fn writing_label(case: FieldCase) -> &'static str {
     match case {
-        FieldCase::Empty => "Writing a reply",
+        FieldCase::Empty => "Writing for you",
         FieldCase::Instruction | FieldCase::AtCaret => "On it",
         FieldCase::Draft | FieldCase::Selection => "Polishing",
     }
