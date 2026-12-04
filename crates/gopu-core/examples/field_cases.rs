@@ -30,12 +30,12 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("plans") {
         let dm = OnScreenContext {
             app: "Discord.exe".into(),
-            window_title: "@Bhavadip Nimavat - Discord".into(),
-            before: "Bhavadip Nimavat 5:17 PM\nkal working j che ho bhai sir a kahyu".into(),
-            after: "Message @Bhavadip Nimavat".into(),
+            window_title: "@Priya Shah - Discord".into(),
+            before: "Priya Shah 5:17 PM\nkal office chalu che ne?".into(),
+            after: "Message @Priya Shah".into(),
             ..ctx.clone()
         };
-        for (c, text) in [(&dm, "Ok, kal savare 10:30 e Indigo ni meeting hase"), (&dm, "ok kal 6 vage call kariye"), (&dm, "thanks bhai"), (&ctx, "reply saying ill send notes by thursday evening"), (&ctx, "")].into_iter().take(if std::env::args().any(|a| a == "two") { 2 } else { 5 }) {
+        for (c, text) in [(&dm, "Ok, kal savare 10:30 e Nova ni meeting hase"), (&dm, "ok kal 6 vage call kariye"), (&dm, "thanks bhai"), (&ctx, "reply saying ill send notes by thursday evening"), (&ctx, "")].into_iter().take(if std::env::args().any(|a| a == "two") { 2 } else { 5 }) {
             std::thread::sleep(std::time::Duration::from_secs(12)); // the free tier's per-minute limit
             match assist::run(&llm, &field(text, ""), c, &me, None) {
                 Ok(o) => println!("[{text}] -> {:?}\n  {}\n  plan: {:?}\n", o.case, o.text.replace('\n', "\n  "), o.plan),
