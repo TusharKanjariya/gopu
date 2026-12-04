@@ -2,7 +2,7 @@
 
 > Gopu is a free, open-source (Apache-2.0), local-first desktop companion for Windows 10 and 11. Tap Right Ctrl in any text box: an empty box gets a reply drafted from what's on screen, a draft gets polished in the user's style, and a typed instruction gets carried out. Gopu also keeps a private, searchable memory of on-screen text, read through Windows accessibility APIs (never screenshots), and stored only on the user's PC.
 
-- Current version: 0.2.4, released 4 December 2026. macOS is planned next.
+- Current version: 0.2.5, released 4 December 2026. macOS is planned next.
 - Price: free. Users bring their own model: Groq's free tier (default), OpenAI, Anthropic, OpenRouter, or Ollama running locally.
 - Privacy: no account, no analytics, no model calls the user didn't ask for. Memory skips passwords, sign-in and payment pages, banks, health sites, password managers and private windows; card numbers, keys and ID numbers are masked before saving.
 - Works in: any app with a text box that Windows accessibility can see, such as Outlook, Teams, Slack, Gmail and other browser sites, and Word.

@@ -1,6 +1,6 @@
 # Gopu's system prompts
 
-Every prompt Gopu sends to a model, word for word from the source as of 0.2.4. The code is what runs: if you change a prompt there, update this file too. `{…}` marks text filled in at run time.
+Every prompt Gopu sends to a model, word for word from the source as of 0.2.5. The code is what runs: if you change a prompt there, update this file too. `{…}` marks text filled in at run time.
 
 | # | What it does | When it runs | Where it lives | Model |
 |---|---|---|---|---|
