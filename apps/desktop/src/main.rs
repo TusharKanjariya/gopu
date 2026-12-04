@@ -548,6 +548,10 @@ impl<'a> Stage<'a> {
         let width = (field.rect.w as f64 / scale + 2.0 * Self::PAD).min(3000.0);
         let _ = window.set_size(LogicalSize::new(width, Self::HEIGHT));
         let _ = window.set_position(PhysicalPosition::new(left, field.stand_y() - (Self::LINE_Y * scale) as i32));
+        // Windows can leave an always-on-top window behind normal ones (seen 2026-12-04): Gopu walked where nobody saw him
+        if let Ok(h) = window.hwnd() {
+            platform::raise(h.0);
+        }
         Stage { window, left, scale }
     }
 
