@@ -207,6 +207,8 @@ fn user_prompt(field: &Field, ctx: &OnScreenContext, case: Option<FieldCase>, me
     } else {
         "The field's position on screen is unknown, so this is the whole window's text and it is noisier."
     };
+    let own_chat = case == Some(FieldCase::Empty) && crate::people::own_chat(&ctx.window_title, &ctx.before);
+    let recall = recall.filter(|_| !own_chat); // with it, any window the user had open became a to-do
     let task = match case {
         Some(FieldCase::Selection) => format!(
             "The user selected this part of the field:\n<selection>\n{}\n</selection>\n\
@@ -215,6 +217,11 @@ fn user_prompt(field: &Field, ctx: &OnScreenContext, case: Option<FieldCase>, me
              Put `draft` or `instruction` alone on the first line, then the replacement for the selection from the second line on.",
             field.selection
         ),
+        Some(FieldCase::Empty) if own_chat => "The field is empty, and this is the user's chat with themselves: private notes that nobody else reads. Write one short note or to-do for the user, like a line on a to-do list. Take the first that fits:
+             1. The next to-do that follows from the user's notes on screen.
+             2. No notes there yet: exactly `To do today:`
+             Never a greeting, a reply, an offer of help or a promise to someone (no \"Hey\", no \"I'll get back to you\"), and nothing the app itself says on screen."
+            .into(),
         Some(FieldCase::Empty) if user_spoke_last(&ctx.before, me.user_name.as_deref()) => "The field is empty, and the last message in this chat is the user's own: they have already answered, and nobody is waiting for a reply. Write the new message the user would send next, as of now. Take the first that fits:\n\
              1. A meeting, call or task in the chat was set or moved to today (even to earlier today) and nothing says it happened: ask about it as today's (\"Hi, are we still meeting today?\").\n\
              2. The user asked something that nobody answered: a short follow-up.\n\

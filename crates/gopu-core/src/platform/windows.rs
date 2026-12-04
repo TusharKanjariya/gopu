@@ -369,12 +369,18 @@ fn win32_sel() -> Option<(usize, usize)> {
 
 /// The focused window's visible text in document order, split around the field.
 pub fn on_screen_context(field: &Field) -> OnScreenContext {
+    window_context(unsafe { GetForegroundWindow() }.0, field)
+}
+
+/// The same for any top-level window, for dev checks.
+pub fn window_context(hwnd: *mut core::ffi::c_void, field: &Field) -> OnScreenContext {
     let t0 = std::time::Instant::now();
-    let fg = unsafe { GetForegroundWindow() };
+    let fg = HWND(hwnd);
     let mut w = Walk { field: field.rect, panel_only: unsafe { web_part(fg) }.is_some(), ..Default::default() };
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         if let Some(root) = cached_tree(fg, None) {
+            w.window_h = root.CachedBoundingRectangle().map(|r| to_rect(r).h).unwrap_or(0);
             w.visit(&root, false);
         }
     }
@@ -435,6 +441,8 @@ struct Walk {
     url: Option<String>,
     /// Keep only the panel around the field: WhatsApp's chat list shows other people's messages.
     panel_only: bool,
+    /// The window's height, to tell a side list from a label beside the field.
+    window_h: i32,
     /// How much of `before` there was when each element around the current one began.
     starts: Vec<usize>,
 }
@@ -503,7 +511,12 @@ impl Walk {
                         self.visit(&k, quiet);
                     }
                 }
-                self.starts.pop();
+                let start = self.starts.pop().unwrap_or(0);
+                // a list of other chats or mails isn't what the field is about: in an empty Slack chat, Gopu wrote to
+                // someone from that list
+                if !self.anchored && el.CachedBoundingRectangle().is_ok_and(|r| side_list(to_rect(r), self.field, self.window_h)) {
+                    return self.before.truncate(start);
+                }
                 // children with no words (a terminal's scroll bar and image): the text is the element's own, so read
                 // the part on screen (Windows Terminal had only its title in memory, #2)
                 if !hidden && !self.anchored && self.before.len() + self.after.len() == had {
@@ -538,6 +551,12 @@ impl Walk {
             out.push(text.to_string());
         }
     }
+}
+
+/// A column left of the field, at least half the window tall and narrower than the field: a list of chats, mails or
+/// folders. A label beside the field is short, and a document beside its comment box is wide.
+fn side_list(r: Rect, field: Rect, window_h: i32) -> bool {
+    field.w > 0 && r.w > 0 && r.x + r.w <= field.x && r.w < field.w && window_h > 0 && r.h * 2 >= window_h
 }
 
 // ponytail: English names only, like the rest of the UI in 0.1; other Windows languages keep them in captures
@@ -1331,6 +1350,16 @@ mod tests {
     const VK_RCTRL: u32 = 0xA3; // the default Gopu key
     fn k(vk: u32, down: bool, t: u32) -> Ev {
         Ev::Key { vk, down, t }
+    }
+
+    #[test]
+    fn side_lists() {
+        let r = |x, y, w, h| Rect { x, y, w, h };
+        let field = r(793, 931, 1101, 39); // Slack's message box in a 1040-high window
+        assert!(side_list(r(70, 40, 700, 990), field, 1040)); // the chat list
+        assert!(!side_list(r(773, 40, 1140, 880), field, 1040)); // the messages above the box
+        assert!(!side_list(r(600, 931, 150, 39), field, 1040)); // a label beside it
+        assert!(!side_list(r(0, 40, 1400, 990), r(1500, 300, 300, 60), 1040)); // a document beside its comment box
     }
 
     #[test]

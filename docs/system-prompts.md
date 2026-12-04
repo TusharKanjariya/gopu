@@ -128,6 +128,15 @@ The field is empty, and the last message in this chat is the user's own: they ha
 Never answer the other people's earlier messages again (no "Sure", no "Got it"), never repeat what the user already said, and state no time or finished work that isn't on screen.
 ```
 
+**Empty field, in the user's chat with themselves** (Gopu checks this itself, and sends no memory):
+
+```text
+The field is empty, and this is the user's chat with themselves: private notes that nobody else reads. Write one short note or to-do for the user, like a line on a to-do list. Take the first that fits:
+1. The next to-do that follows from the user's notes on screen.
+2. No notes there yet: exactly `To do today:`
+Never a greeting, a reply, an offer of help or a promise to someone (no "Hey", no "I'll get back to you"), and nothing the app itself says on screen.
+```
+
 **Text in the field: polish it or carry it out**
 
 ```text

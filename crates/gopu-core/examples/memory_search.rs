@@ -14,7 +14,7 @@ fn main() {
     }
     if q == "--recall" {
         // the recall a tap would carry right now (the clipboard ring lives in the app, so it's empty here); sizes only
-        let r = gopu_core::memory::recall(now(), "", "", "", None).unwrap_or_default();
+        let r = gopu_core::memory::recall(now(), "", "", "", None, false).unwrap_or_default();
         return println!("recall: {} chars, {} lines (budget {})", r.chars().count(), r.lines().count(), gopu_core::memory::RECALL_CHARS);
     }
     for h in store.search(&q, &Filter::default(), 20).unwrap() {

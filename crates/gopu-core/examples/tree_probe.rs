@@ -78,7 +78,9 @@ unsafe fn walk(w: &IUIAutomationTreeWalker, e: &IUIAutomationElement, depth: usi
         .ok();
     let off = e.CurrentIsOffscreen().map(|b| b.as_bool()).unwrap_or(false);
     let fw = e.CurrentFrameworkId().map(|b| b.to_string()).unwrap_or_default();
-    println!("{}{ty} [{class}] {fw} off={off} name={name} value={value:?} textpattern={text:?}", "  ".repeat(depth));
+    // the part of the page it marks: 80002 main, 80003 navigation, 80004 search, 80000 other
+    let part = e.cast::<IUIAutomationElement5>().and_then(|e| e.CurrentLandmarkType()).map(|l| l.0).unwrap_or(0);
+    println!("{}{ty} [{class}] {fw} part={part} off={off} name={name} value={value:?} textpattern={text:?}", "  ".repeat(depth));
     let mut c = w.GetFirstChildElement(e).ok();
     while let Some(k) = c {
         walk(w, &k, depth + 1, count);

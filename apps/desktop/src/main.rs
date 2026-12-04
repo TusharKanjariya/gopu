@@ -175,7 +175,7 @@ fn tap(overlay: &WebviewWindow, field: &Field) {
         ))
         .flatten();
     let recall = (memory_ok && !saved.recall_off)
-        .then(|| gopu_core::memory::recall(now, &ctx.app, &ctx.window_title, &surface, recipient.as_deref()))
+        .then(|| gopu_core::memory::recall(now, &ctx.app, &ctx.window_title, &surface, recipient.as_deref(), gopu_core::assist::local_case(&field) == Some(gopu_core::assist::FieldCase::Empty)))
         .flatten();
     let t0 = std::time::Instant::now();
     // the model call can take seconds: run it aside so Esc stops Gopu at once (a late reply is dropped)

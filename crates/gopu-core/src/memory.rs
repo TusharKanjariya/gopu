@@ -673,12 +673,16 @@ fn watch_clipboard() {
 /// The recall blocks for one Gopu-key tap in this window, within `RECALL_CHARS`, or None when there's nothing.
 /// `surface`: the app or site (`surface`), whose style rules go first. `recipient`: who the message is for, when
 /// known; their people page comes next.
-pub fn recall(now: i64, app: &str, title: &str, surface: &str, recipient: Option<&str>) -> Option<String> {
+pub fn recall(now: i64, app: &str, title: &str, here: &str, recipient: Option<&str>, empty: bool) -> Option<String> {
     let store = Store::open_read_only(&db_path()?).ok()?;
-    let rules = crate::style::block(&store, surface);
+    let rules = crate::style::block(&store, here);
     let person = recipient.and_then(|r| crate::people::find(&store, r)).map(|p| crate::people::block(&p)).unwrap_or_default();
     let person = format!("{rules}{person}"); // rules rarely change, so they lead (the provider's prompt cache)
-    let activity = store.activity(now - RECALL_SECS, app, title, MAX_ACTIVITY).unwrap_or_default();
+    let mut activity = store.activity(now - RECALL_SECS, app, title, MAX_ACTIVITY).unwrap_or_default();
+    if empty {
+        // what was said in one chat must not end up in another (Slack, 2026-12-04)
+        activity.retain(|(_, app, _, site, _)| surface(app, site.as_deref()) != here);
+    }
     let clips: Vec<Clip> = CLIPS.lock().unwrap().iter().filter(|c| c.at >= now - RECALL_SECS).take(MAX_CLIPS).cloned().collect();
     let text = format!("{person}{}", recall_text(&activity, &clips, now, person.chars().count()));
     (!text.is_empty()).then_some(text)

@@ -74,8 +74,17 @@ pub fn recipient(app: &str, title: &str, site: Option<&str>, screen: &str, heade
         return None;
     };
     let plain = name.chars().count() >= 2 && name.chars().count() <= 60 && !name.contains([',', ';', '\n']);
-    let mine = me.is_some_and(|m| m.eq_ignore_ascii_case(name));
+    let mine = own_chat(title, screen) || me.is_some_and(|m| m.eq_ignore_ascii_case(name));
     (plain && !mine).then(|| name.to_string())
+}
+
+/// The user's chat with themselves: the header marks the name in the window title with "(you)" (Slack: "Priya Shah(you)").
+// ponytail: English "(you)", and only where the title names the chat
+pub fn own_chat(title: &str, screen: &str) -> bool {
+    screen.lines().any(|l| {
+        let l = l.trim().to_lowercase();
+        l.strip_suffix("(you)").map(str::trim).is_some_and(|n| !n.is_empty() && title.to_lowercase().contains(n))
+    })
 }
 
 /// A one-to-one chat's name from a window's text lines: the line right above a person's status ("online",
@@ -321,6 +330,10 @@ mod tests {
         assert_eq!(recipient("Discord.exe", "@Priya, Rahul, Neha - Discord", None, "", None, None), None); // a group DM
         assert_eq!(recipient("Discord.exe", "@Alex - Discord", None, "", None, Some("alex")), None); // the user
         assert_eq!(recipient("slack.exe", "Priya Shah (DM) - Acme - Slack", None, "", None, None).as_deref(), Some("Priya Shah"));
+        assert_eq!(recipient("slack.exe", "Priya Shah (DM) - Acme - Slack", None, "Priya Shah(you)\nActive", None, None), None); // notes to self
+        assert!(!own_chat("Anna (DM) - Acme - Slack", "Priya Shah(you)
+(you)
+Anna")); // the chat list, beside someone else's chat
         assert_eq!(recipient("slack.exe", "#general - Acme - Slack", None, "", None, None), None);
         let teams = |screen: &str| recipient("ms-teams.exe", "Chat | Priya Shah | Microsoft Teams", None, screen, None, None);
         assert_eq!(teams("Chat
