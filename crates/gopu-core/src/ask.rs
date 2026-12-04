@@ -791,9 +791,10 @@ pub(crate) fn dates_from_now(text: &str, now: i64) -> String {
         .map(|ago| {
             let (d, wd) = (date(ago), weekday(ago).to_lowercase());
             let (year, month, day) = (&d[..4], MONTHS[d[5..7].parse::<usize>().unwrap_or(1) - 1], d[8..].trim_start_matches('0'));
+            let th = match day { "1" | "21" | "31" => "st", "2" | "22" => "nd", "3" | "23" => "rd", _ => "th" }; // Slack: "Nov 30th at 2:05:23 PM"
             let mut n = vec![d.clone()];
             for m in [month, &month[..3]] {
-                for md in [format!("{m} {day}"), format!("{day} {m}")] {
+                for md in [format!("{m} {day}"), format!("{m} {day}{th}"), format!("{day} {m}")] {
                     for full in [format!("{md}, {year}"), format!("{md} {year}"), md] {
                         n.push(format!("{wd}, {full}"));
                         n.push(full);
@@ -875,6 +876,10 @@ mod remind_tests {
         assert!(explained.starts_with("moved to Tomorrow (meaning today, ") && explained.ends_with(") morning"));
         assert!(last("Yesterday\nfree today?").contains("today (meaning yesterday, "));
         assert!(last(&format!("{}\nsee you tomorrow", crate::people::local_date(now - 2 * 86_400))).contains("(meaning yesterday, "));
+        // Slack's labels (now is January 15, 2027)
+        assert!(last("Priya
+Jan 13th at 2:05:23 PM
+see you tomorrow").contains("(meaning yesterday, "));
         // today's messages keep their words: no label, a "Today" label, or a bare time where the day sits beside the time
         for t in ["see you tomorrow", "Yesterday\nhi\nToday\nsee you tomorrow", "Yesterday 4:40 PM\nhi\n9:05 AM\nsee you tomorrow"] {
             assert_eq!(last(t), "see you tomorrow");
