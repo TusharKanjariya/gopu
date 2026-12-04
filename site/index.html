@@ -178,7 +178,10 @@ h1 .field.writing .caret{opacity:0;animation:none}
 /* works in */
 .works{padding:56px 28px 24px;text-align:center}
 .works p{margin:0 0 18px;font-size:14px;color:var(--ink-3)}
-.apps{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 44px;font:600 22px var(--display);letter-spacing:-.02em;color:#7E6956}
+.apps{display:grid;grid-template-columns:repeat(10,1fr);gap:22px 0;max-width:960px;list-style:none;margin:0 auto;padding:0;font:500 14px var(--text);color:var(--ink-2);white-space:nowrap}
+.apps li{display:flex;flex-direction:column;align-items:center;gap:8px}
+.apps img,.apps svg{width:36px;height:36px;object-fit:contain}
+@media (max-width:760px){.apps{grid-template-columns:repeat(5,1fr)}}
 
 section{padding:120px 0}
 .sec-head{max-width:640px}
@@ -338,7 +341,20 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:40px}
   .gopu{width:48px;height:41px}
   h1 .field{margin-top:50px;border-width:1.5px}
   .bubble{bottom:12px}
-  .card{font-size:11px}.ask{left:4%;right:4%;bottom:5%;padding:9px}.note,.prep{width:72%;right:5%}.chips{display:none}
+  /* slides: cards stack and set the height; all three share one grid cell, so the page doesn't jump when they change */
+  .win{display:grid;align-items:center;overflow:visible;background:none;box-shadow:none}
+  .panel,.panel[hidden]{grid-area:1/1;display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:0;aspect-ratio:auto;border-radius:12px;overflow:hidden;box-shadow:0 20px 40px -20px rgba(122,62,6,.45),0 0 0 1px rgba(43,23,10,.06)}
+  .panel[hidden]{visibility:hidden}
+  #p-ask,#p-rem{align-self:stretch;padding:14px 12px 10px}
+  .panel > img{height:auto}
+  .card{position:relative;inset:auto;width:auto;font-size:12.5px}
+  .ask,.prep{padding:12px}.note{margin-right:22px}
+  .chips{display:none}
+  .sample{position:relative;inset:auto}
+  .card li{position:relative}.src{position:static}
+  .tip,.src:hover .tip,.src:focus-visible .tip{left:0;transform:none}
+  .works{padding:40px 16px 8px}
+  .apps{font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
@@ -464,7 +480,19 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:40px}
 
   <div class="works">
     <p>Works where you already write</p>
-    <div class="apps"><span>Outlook</span><span>Teams</span><span>Slack</span><span>Gmail</span><span>Word</span><span>Chrome</span><span>Edge</span></div>
+    <!-- Outlook, Teams and Word icons: selfh.st/icons, CC BY 4.0. The rest: gilbarbara/logos, CC0. -->
+    <ul class="apps">
+      <li><img src="apps/outlook.svg" width="36" height="36" alt="">Outlook</li>
+      <li><img src="apps/teams.svg" width="36" height="36" alt="">Teams</li>
+      <li><img src="apps/slack.svg" width="36" height="36" alt="">Slack</li>
+      <li><img src="apps/discord.svg" width="36" height="36" alt="">Discord</li>
+      <li><img src="apps/gmail.svg" width="36" height="36" alt="">Gmail</li>
+      <li><img src="apps/word.svg" width="36" height="36" alt="">Word</li>
+      <li><img src="apps/chrome.svg" width="36" height="36" alt="">Chrome</li>
+      <li><img src="apps/edge.svg" width="36" height="36" alt="">Edge</li>
+      <li><img src="apps/firefox.svg" width="36" height="36" alt="">Firefox</li>
+      <li><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" fill="#FFF8F0" stroke="#E6D8C6" stroke-width="1.5"/><path d="M18 11.5v13M11.5 18h13" stroke="#B2600B" stroke-width="2.2" stroke-linecap="round"/></svg>And more</li>
+    </ul>
   </div>
 
   <section id="jobs" data-name="Four jobs">
